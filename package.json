@@ -35,5 +35,11 @@
     ".js, .jsx": {
       "style": "module"
     }
+  },
+  "dependencies": {
+    "colorette": "^1.2.2",
+    "command-line-args": "^5.1.1",
+    "command-line-usage": "^6.1.1",
+    "table-layout": "^2.1.0"
   }
 }

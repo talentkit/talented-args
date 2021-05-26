@@ -1,7 +1,7 @@
-import { add } from '../src/index';
+import { talentedArgs } from '../src/index';
 
-describe('add', () => {
-  it('can add numbers', () => {
-    expect(add(4, 6)).toEqual(10);
+describe('talentedArgs', () => {
+  it('works', () => {
+    talentedArgs({});
   });
 });

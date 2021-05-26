@@ -1,0 +1,11 @@
+declare module 'table-layout' {
+  class Table {
+    constructor(data: Record<any, any>[], options: Record<any, any>);
+    load(data);
+    getWrapped(): string[];
+    getLines(): string[];
+    renderLines(): string[];
+    toString(): string;
+  }
+  export default Table;
+}
