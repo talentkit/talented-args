@@ -29,3 +29,15 @@ export class InvalidArgDefinitionError extends TalentedArgsError {
     super(`Invalid arg definition: ${reason}`, 500);
   }
 }
+
+export class OptionsValidationError extends TalentedArgsError {
+  constructor(public reason: string) {
+    super(`Options validation error: ${reason}`, 400);
+  }
+}
+
+export class DefinitionValidationError extends TalentedArgsError {
+  constructor(public reason: string) {
+    super(`Definition validation error: ${reason}`, 400);
+  }
+}

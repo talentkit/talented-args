@@ -1,3 +1,4 @@
+import { DefinitionValidationError } from './errors';
 import { DeepStringPath } from './tools';
 
 export interface IArgDefinition<TDestination, TType> {
@@ -15,7 +16,7 @@ export interface IArgDefinition<TDestination, TType> {
    * The `type` value is a setter function (you receive the output from this), enabling you to be specific about the type and value received.
    * The most common values used are `String` (the default), `Number` and `Boolean` but you can use a custom function.
    */
-  type?: 'String' | 'Number' | ((value: string) => TType);
+  type?: (value: string) => TType;
 
   /**
    * Custom label to use for type
@@ -44,60 +45,48 @@ export interface IArgDefinition<TDestination, TType> {
    * This flag is typically set on the most commonly-used option to make for more concise usage
    * (i.e. `$ example *.js` instead of `$ example --files *.js`).
    */
-  default_option: boolean;
+  default_option?: boolean;
 
   /**
    * An initial value for the option.
    */
-  default_value: TType;
+  default_value?: TType;
 
   /**
    * When your app has a large amount of options it makes sense to organise them in groups.
    * There are two automatic groups: `_all` (contains all options) and `_none` (contains options without a `group` specified in their definition).
    */
-  group: string;
+  group?: string;
 
   /**
    * If commands are used, this will distinguish shared commands and commands used per group.
    * It will also set default group for this arg (for help display).
    */
-  command: string;
+  command?: string;
 
   /**
-   * Path on which to save the parsed value. Can contain dot-s, like in "lodash.set()"
+   * Path on which to save the parsed value. Can contain dot-s, like in "lodash.set()".
+   * Defaults to the same path as name.
    */
-  destination: DeepStringPath<TDestination>;
+  destination?: DeepStringPath<TDestination> | string;
 }
 
-export interface IOptions<TDestination, TCommands extends string = never> {
-  /**
-   * Program title
-   */
-  title?: string;
-
-  /**
-   * Program description
-   */
-  description?: string;
-
-  /**
-   * List of initial arg definitions. Can also be provided later.
-   */
-  defs?: Array<IArgDefinition<TDestination, any>>;
-
-  /**
-   * Lookup of supported commands towards their descriptions
-   */
-  commands?: { [key in TCommands]: string };
-
-  /**
-   * Path to the file with ASCII art logo of the product, to be displayed to the right of the help screen
-   * @type {string}
-   */
-  logo_path?: string;
-
-  /**
-   * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
-   */
-  help?: IArgDefinition<any, any>;
+export function normalizeAndValidateArgDefinition<TDestination, TType>(
+  definition: IArgDefinition<TDestination, TType>
+) {
+  if (typeof definition !== 'object') {
+    throw new DefinitionValidationError(`Definition must be an object`);
+  }
+  if (!definition.name) {
+    throw new DefinitionValidationError(`Definition must have a name`);
+  }
+  return definition;
 }
+
+export const HelpDefinition: IArgDefinition<any, any> = {
+  name: 'help',
+  type: Boolean,
+  alias: 'h',
+  description: `Show help`,
+  destination: '__help__',
+};

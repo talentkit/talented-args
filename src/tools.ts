@@ -45,7 +45,8 @@ function isObjectLike(value) {
 }
 
 const objectCtorString = Function.prototype.toString.call(Object);
-function isPlainObject(value) {
+
+export function isPlainObject(value) {
   if (!isObjectLike(value) || Object.prototype.toString.call(value) !== '[object Object]') {
     return false;
   }
@@ -132,7 +133,23 @@ deepMerge.MERGE_ARRAYS = 'MERGE_ARRAYS';
 
 // *********************************************************************************************************************
 
+function pathToSegments(str: string): string[] {
+  const result = [];
+  if (str.charCodeAt(0) === 46 /* . */) {
+    result.push('');
+  }
+  str.replace(pathToSegments.rePropName, (match, number, quote, subString) => {
+    result.push(quote ? subString.replace(pathToSegments.reEscapeChar, '$1') : number || match);
+    return '';
+  });
+  return result;
+}
+pathToSegments.rePropName =
+  /[^.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
+pathToSegments.reEscapeChar = /\\(\\)?/g;
+
 /**
+ * Set value at a deep path inside an object, creating the missing properties along the way.
  * Extracted from lodash.set().
  */
 export function deepSet<TTarget>(
@@ -144,7 +161,7 @@ export function deepSet<TTarget>(
     return object;
   }
 
-  const segments = deepSet.pathToSegments(path);
+  const segments = pathToSegments(path);
 
   let index = -1;
   const length = segments.length;
@@ -185,19 +202,21 @@ deepSet.isIndex = value => {
   );
 };
 
-deepSet.rePropName =
-  /[^.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
-deepSet.reEscapeChar = /\\(\\)?/g;
-deepSet.pathToSegments = (str: string): string[] => {
-  const result = [];
-  if (str.charCodeAt(0) === 46 /* . */) {
-    result.push('');
-  }
-  str.replace(deepSet.rePropName, (match, number, quote, subString) => {
-    result.push(quote ? subString.replace(deepSet.reEscapeChar, '$1') : number || match);
-    return '';
-  });
-  return result;
-};
+/**
+ * Get value at a deep property inside object
+ * Extracted from lodash.get().
+ */
+export function deepGet<TTarget extends AnyRecord, TPath extends string>(
+  object: TTarget,
+  path: ValueAtDeepStringPath<TTarget, TPath> | string
+) {
+  const segments = pathToSegments(path);
 
-// *********************************************************************************************************************
+  let index = 0;
+  const length = segments.length;
+
+  while (object != null && index < length) {
+    object = object[String(path[index++])];
+  }
+  return index && index == length ? object : undefined;
+}

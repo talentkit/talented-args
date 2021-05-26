@@ -1,5 +1,5 @@
 declare module 'table-layout' {
-  class Table {
+  class TableLayout {
     constructor(data: Record<any, any>[], options: Record<any, any>);
     load(data);
     getWrapped(): string[];
@@ -7,5 +7,5 @@ declare module 'table-layout' {
     renderLines(): string[];
     toString(): string;
   }
-  export default Table;
+  export default TableLayout;
 }

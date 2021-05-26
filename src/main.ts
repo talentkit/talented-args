@@ -1,203 +1,225 @@
-import fs from 'fs';
+import libFs from 'fs';
 import libPath from 'path';
 
 import colorette from 'colorette';
 import commandLineArgs from 'command-line-args';
 import commandLineUsage from 'command-line-usage';
-import Table from 'table-layout';
+import TableLayout from 'table-layout/dist';
 
+import { IArgDefinition, normalizeAndValidateArgDefinition } from './definitions';
 import { InvalidArgDefinitionError, InvalidCommandError } from './errors';
-import { deepMerge, deepSet } from './tools';
-import { IArgDefinition, IOptions } from './types';
+import { IOptions, normalizeAndValidateOptions } from './options';
+import { AnyRecord, deepGet, deepMerge, deepSet } from './tools';
 
 /**
- * Utility to define and parse command line arguments
+ * Main class to define and parse command line arguments
  */
-export function talentedArgs<TDestination, TCommands extends string = never>(
-  options: IOptions<TDestination, TCommands>
-) {
-  const defs: IArgDefinition<TDestination, any>[] = [];
+export class TalentedArgs<TDestination extends AnyRecord, TCommands extends string = never> {
+  private options: IOptions<TDestination, TCommands>;
+  private defs: IArgDefinition<TDestination, any>[];
+  private appInfo: IAppInfo;
 
-  const exports = new (class TalentedArgs {
-    /**
-     * Add an arg definition. Can be used in a builder-like pattern
-     */
-    add(definition: IArgDefinition<TDestination, any> | IArgDefinition<TDestination, any>[]): this {
-      if (typeof definition !== 'object') {
-        throw new InvalidArgDefinitionError('definitions must be given as objects or arrays');
+  constructor(options?: IOptions<TDestination, TCommands>) {
+    this.options = normalizeAndValidateOptions(options);
+    this.defs = [];
+
+    // Add default defs
+    (options.defs || []).forEach((def, index) => {
+      if (Array.isArray(def)) {
+        throw new InvalidArgDefinitionError(
+          `Definition #${index} is given as array instead of object. Did you forget to "splat" your definitions?`
+        );
       }
 
-      if (Array.isArray(definition)) {
-        for (const def of definition) {
-          this.add(def);
+      this.add(def);
+    });
+
+    this.appInfo = getAppInfo(options);
+  }
+
+  private hasHelpFlag(result: any): boolean {
+    if (!this.options.help) {
+      return false;
+    }
+    const destination = this.options.help.destination || this.options.help.name;
+    if (!destination) {
+      return false;
+    }
+    const value = deepGet(result, destination);
+    return !!value;
+  }
+
+  /**
+   * Add an arg definition. Can be used in a builder-like pattern
+   */
+  add(definition: IArgDefinition<TDestination, any> | IArgDefinition<TDestination, any>[]): this {
+    if (typeof definition !== 'object') {
+      throw new InvalidArgDefinitionError('definitions must be given as objects or arrays');
+    }
+
+    if (Array.isArray(definition)) {
+      for (const def of definition) {
+        this.add(def);
+      }
+    } else {
+      this.defs.push(normalizeAndValidateArgDefinition(definition));
+    }
+
+    return this;
+  }
+
+  /**
+   * Execute parsing. Returns an object with parsed values.
+   * NOTE: This can also halt the application and show the help page, in some cases
+   */
+  parseOrDie(argv?: string[]): TDestination & { command?: TCommands } {
+    argv = argv || process.argv;
+    return this.options.commands ? this.parseWithCommands(argv) : this.parseSimple(argv);
+  }
+
+  private parseSimple(argv: string[]) {
+    if (this.options.help) {
+      this.defs.push(this.options.help);
+    }
+
+    const result = commandLineArgs(this.defs, { argv: argv.slice(2) });
+
+    if (this.hasHelpFlag(result)) {
+      return this.printHelpAndExit([
+        {
+          header: 'Options',
+          optionList: this.defs,
+        },
+      ]);
+    }
+
+    setDestinations(this.defs, result);
+
+    return result;
+  }
+
+  private parseWithCommands = (argv: string[]) => {
+    const commonDefs = [];
+    const defsByCommand = {};
+
+    for (const def of this.defs) {
+      if (def.command) {
+        const commands = Array.isArray(def.command) ? def.command : [def.command];
+        for (const command of commands) {
+          if (!this.options.commands[command]) {
+            throw new InvalidCommandError(command, Object.keys(this.options.commands));
+          }
+          defsByCommand[command] = (defsByCommand[command] || []).concat(def);
         }
       } else {
-        defs.push(definition);
+        commonDefs.push(def);
       }
-
-      return this;
     }
 
-    /**
-     * Execute parsing. Returns an object with parsed values.
-     * NOTE: This can also halt the application and show the help page, in some cases
-     */
-    parseOrDie(argv?: string[]) {
-      return options.commands ? this._parseWithCommands(argv) : this._parseSimple(argv);
+    // Add help
+    if (this.options.help) {
+      commonDefs.push(this.options.help);
     }
 
-    _parseSimple(argv?: string[]) {
-      if (options.help) {
-        defs.push(options.help);
-      }
+    const result = commandLineArgs(commonDefs, {
+      argv: argv.slice(2),
+      stopAtFirstUnknown: true,
+    });
 
-      const result = commandLineArgs(defs, { argv });
+    const unknownArgs = result._unknown || [];
+    const command = unknownArgs.splice(0, 1)[0];
 
-      if (result.help) {
-        return this._printHelpAndExit([
-          {
-            header: 'Options',
-            optionList: defs,
-          },
-        ]);
-      }
+    if (this.hasHelpFlag(result) || !command) {
+      // Show help for global application
 
-      setDestinations(defs, result);
-
-      return result;
-    }
-
-    _parseWithCommands = (argv?: string[]) => {
-      const commonDefs = [];
-      const defsByCommand = {};
-
-      for (const def of defs) {
-        if (def.command) {
-          const commands = Array.isArray(def.command) ? def.command : [def.command];
-          for (const command of commands) {
-            if (!options.commands[command]) {
-              throw new InvalidCommandError(command, Object.keys(options.commands));
-            }
-            defsByCommand[command] = (defsByCommand[command] || []).concat(def);
-          }
-        } else {
-          commonDefs.push(def);
-        }
-      }
-
-      // Add help
-      if (options.help) {
-        commonDefs.push(options.help);
-      }
-
-      const result = commandLineArgs(commonDefs, {
-        argv,
-        stopAtFirstUnknown: true,
+      const commandsHelp = Object.keys(this.options.commands).map(command => {
+        return {
+          name: colorette.bold(command),
+          summary: this.options.commands[command],
+        };
       });
 
-      const unknownArgs = result._unknown || [];
-      const command = unknownArgs.splice(0, 1)[0];
-
-      if (result.help || !command) {
-        // Show help for global application
-
-        const commandsHelp = Object.keys(options.commands).map(command => {
-          return {
-            name: colorette.bold(command),
-            summary: options.commands[command],
-          };
-        });
-
-        return this._printHelpAndExit([
-          {
-            header: 'Usage',
-            content: [
-              `$ ${options.title} [-h, common options] <command> [-h, command-specific options]`,
-            ],
-          },
-          {
-            header: 'Commands',
-            content: commandsHelp,
-          },
-          {
-            header: 'Common options',
-            optionList: commonDefs,
-          },
-        ]);
-      }
-
-      if (!options.commands[command]) {
-        // Invalid command
-        throw new InvalidCommandError(command, Object.keys(options.commands));
-      }
-
-      // Process the rest of flags for command
-
-      const commandDefs = (defsByCommand[command] || []).concat(options.help || []);
-      const commandOptions = commandLineArgs(commandDefs, {
-        argv: unknownArgs,
-      });
-
-      if (commandOptions.help) {
-        // Show help for selected command
-        return this._printHelpAndExit([
-          {
-            header: 'Command-specific options',
-            optionList: commandDefs,
-          },
-          {
-            header: 'Common options',
-            optionList: commonDefs,
-          },
-        ]);
-      }
-
-      // Normalize and merge all options
-      setDestinations(commonDefs, result);
-      setDestinations(commandDefs, commandOptions);
-      deepMerge(result, commandOptions);
-      result.command = command;
-
-      return result;
-    };
-
-    _printHelpAndExit(usageSections) {
-      const packageInfo = loadPackageJSONFromDirSync();
-      const logo = options.logo_path ? fs.readFileSync(options.logo_path, 'utf8') : null;
-      const banner = generateBanner(
-        options.title,
-        options.description,
-        logo,
-        'v' + packageInfo.version
-      );
-      const help = commandLineUsage(usageSections);
-
-      this._print(banner);
-      this._print(help);
-      this._exit();
+      const helpSigil = this.options.help
+        ? `${
+            this.options.help.alias ? '-' + this.options.help.alias : '--' + this.options.help.name
+          }, `
+        : '';
+      const executable = this.options.executable || libPath.basename(argv[1]);
+      return this.printHelpAndExit([
+        {
+          header: 'Usage',
+          content: [
+            `$ ${executable} [${helpSigil}common options] <command> [${helpSigil}command-specific options]`,
+          ],
+        },
+        {
+          header: 'Commands',
+          content: commandsHelp,
+        },
+        {
+          header: 'Common options',
+          optionList: commonDefs,
+        },
+      ]);
     }
 
-    _print(out) {
-      console.log(out);
+    if (!this.options.commands[command]) {
+      // Invalid command
+      throw new InvalidCommandError(command, Object.keys(this.options.commands));
     }
 
-    _exit(code = 0) {
-      process.exit(code);
+    // Process the rest of flags for command
+
+    const commandDefs = (defsByCommand[command] || []).concat(this.options.help || []);
+    const commandOptions = commandLineArgs(commandDefs, {
+      argv: unknownArgs,
+    });
+
+    if (commandOptions.help) {
+      // Show help for selected command
+      return this.printHelpAndExit([
+        {
+          header: 'Command-specific options',
+          optionList: commandDefs,
+        },
+        {
+          header: 'Common options',
+          optionList: commonDefs,
+        },
+      ]);
     }
-  })();
 
-  // Add default defs
-  (options.defs || []).forEach((def, index) => {
-    if (Array.isArray(def)) {
-      throw new InvalidArgDefinitionError(
-        `Definition #${index} is given as array instead of object. Did you forget to "splat" your definitions?`
-      );
-    }
+    // Normalize and merge all options
+    setDestinations(commonDefs, result);
+    setDestinations(commandDefs, commandOptions);
+    deepMerge(result, commandOptions);
+    result.command = command;
 
-    exports.add(def);
-  });
+    return result;
+  };
 
-  return exports;
+  private printHelpAndExit(usageSections) {
+    const logo = this.options.logo_path ? libFs.readFileSync(this.options.logo_path, 'utf8') : null;
+    const banner = generateBanner(
+      this.appInfo.title,
+      this.appInfo.description,
+      logo,
+      this.appInfo.version
+    );
+    const help = commandLineUsage(usageSections);
+
+    this.print(banner);
+    this.print(help);
+    this.exit();
+  }
+
+  private print(out) {
+    console.log(out);
+  }
+
+  private exit(code = 0) {
+    process.exit(code);
+  }
 }
 
 /**
@@ -224,7 +246,7 @@ function setDestinations<TDestination, TType>(
  * Generate string to be displayed at the top of the help screen
  */
 function generateBanner(title, description, logo, footer = '') {
-  const table = new Table(
+  const table = new TableLayout(
     [
       {
         left: ['', '', '', description, '', colorette.italic(footer)].join('\n'),
@@ -276,4 +298,29 @@ function loadPackageJSONFromDirSync(dir?: string) {
     // Some other unexpected error
     throw err;
   }
+}
+
+interface IAppInfo {
+  title: string;
+  description: string;
+  version: string;
+}
+
+function getAppInfo(options: IOptions<any>): IAppInfo {
+  const hasTitle = options.title !== undefined;
+  const hasDescription = options.description !== undefined;
+  const hasVersion = options.version !== undefined;
+
+  let packageJSON;
+  if (hasTitle && hasDescription && hasVersion) {
+    // No need to load anything
+    packageJSON = {};
+  } else {
+    packageJSON = loadPackageJSONFromDirSync();
+  }
+  return {
+    title: hasTitle ? options.title : packageJSON.name,
+    description: hasTitle ? options.description : packageJSON.description,
+    version: hasTitle ? options.version : 'v' + packageJSON.version,
+  };
 }
