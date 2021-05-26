@@ -242,6 +242,8 @@ function setDestinations<TDestination, TType>(
  * Generate string to be displayed at the top of the help screen
  */
 function generateBanner(logo: string, appInfo: IAppInfo, painter: IStyleSpecPainter) {
+  const description = painter.banner_description(appInfo.description);
+  const footer = painter.banner_footer(appInfo.version);
   const table = new TableLayout(
     [
       {
@@ -249,15 +251,13 @@ function generateBanner(logo: string, appInfo: IAppInfo, painter: IStyleSpecPain
           '',
           '',
           '',
-          painter.banner_description(appInfo.description),
-          '',
-          painter.banner_footer(appInfo.version),
+          ...(description ? [description, ''] : []),
+          ...(footer ? [footer] : []),
         ].join('\n'),
         right: logo ? painter.banner_logo(logo) : '',
       },
     ],
     {
-      noTrim: true,
       columns: [
         {
           name: 'left',
@@ -324,7 +324,7 @@ function getAppInfo(options: IOptions<any>): IAppInfo {
   }
   return {
     title: hasTitle ? options.title : packageJSON.name,
-    description: hasTitle ? options.description : packageJSON.description,
-    version: hasTitle ? options.version : 'v' + packageJSON.version,
+    description: hasDescription ? options.description : packageJSON.description,
+    version: hasVersion ? options.version : 'v' + packageJSON.version,
   };
 }
