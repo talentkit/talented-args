@@ -32,12 +32,23 @@ export class InvalidArgDefinitionError extends TalentedArgsError {
 
 export class OptionsValidationError extends TalentedArgsError {
   constructor(public reason: string) {
-    super(`Options validation error: ${reason}`, 400);
+    super(`Options validation error: ${reason}`, 500);
   }
 }
 
 export class DefinitionValidationError extends TalentedArgsError {
   constructor(public reason: string) {
-    super(`Definition validation error: ${reason}`, 400);
+    super(`Definition validation error: ${reason}`, 500);
+  }
+}
+
+export class InvalidConsoleColorError extends TalentedArgsError {
+  constructor(public style: string, public supported_values: string[]) {
+    super(
+      `Invalid value for a console color style: "${style}". These are the supported values: ${supported_values.join(
+        ', '
+      )}`,
+      500
+    );
   }
 }

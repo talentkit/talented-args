@@ -1,7 +1,6 @@
 import libFs from 'fs';
 import libPath from 'path';
 
-import colorette from 'colorette';
 import commandLineArgs from 'command-line-args';
 import commandLineUsage from 'command-line-usage';
 import TableLayout from 'table-layout/dist';
@@ -13,6 +12,7 @@ import {
 } from './definitions';
 import { InvalidArgDefinitionError, InvalidCommandError } from './errors';
 import { IOptions, normalizeAndValidateOptions } from './options';
+import { IStyleSpecPainter, createStyleSpecPainter } from './styling';
 import { AnyRecord, deepMerge, deepSet } from './tools';
 
 /**
@@ -22,6 +22,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
   private options: IOptions<TDestination, TCommands>;
   private defs: INormalizedArgDefinition<TDestination, any>[];
   private appInfo: IAppInfo;
+  private painter: IStyleSpecPainter;
 
   constructor(options?: IOptions<TDestination, TCommands>) {
     this.options = normalizeAndValidateOptions(options);
@@ -38,7 +39,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
       this.add(def);
     });
 
-    this.appInfo = getAppInfo(options);
+    this.appInfo = getAppInfo(this.options);
+    this.painter = createStyleSpecPainter(this.options.styles);
   }
 
   private hasHelpFlag(result: any): boolean {
@@ -133,8 +135,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 
       const commandsHelp = Object.keys(this.options.commands).map(command => {
         return {
-          name: colorette.bold(command),
-          summary: this.options.commands[command],
+          name: this.painter.command_name(command),
+          summary: this.painter.command_summary(this.options.commands[command]),
         };
       });
 
@@ -199,12 +201,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 
   private printHelpAndExit(usageSections) {
     const logo = this.options.logo_path ? libFs.readFileSync(this.options.logo_path, 'utf8') : null;
-    const banner = generateBanner(
-      this.appInfo.title,
-      this.appInfo.description,
-      logo,
-      this.appInfo.version
-    );
+    const banner = generateBanner(logo, this.appInfo, this.painter);
     const help = commandLineUsage(usageSections);
 
     this.print(banner);
@@ -244,15 +241,23 @@ function setDestinations<TDestination, TType>(
 /**
  * Generate string to be displayed at the top of the help screen
  */
-function generateBanner(title, description, logo, footer = '') {
+function generateBanner(logo: string, appInfo: IAppInfo, painter: IStyleSpecPainter) {
   const table = new TableLayout(
     [
       {
-        left: ['', '', '', description, '', colorette.italic(footer)].join('\n'),
-        right: logo ? colorette.cyan(logo) : '',
+        left: [
+          '',
+          '',
+          '',
+          painter.banner_description(appInfo.description),
+          '',
+          painter.banner_footer(appInfo.version),
+        ].join('\n'),
+        right: logo ? painter.banner_logo(logo) : '',
       },
     ],
     {
+      noTrim: true,
       columns: [
         {
           name: 'left',
@@ -267,7 +272,7 @@ function generateBanner(title, description, logo, footer = '') {
   const lines = table.renderLines();
 
   // Insert title without indentation
-  lines[1] = colorette.bold(colorette.underline(title)) + lines[1].substr(title.length);
+  lines[1] = painter.banner_title(appInfo.title) + lines[1].substr(appInfo.title.length);
 
   return lines.join('\n');
 }

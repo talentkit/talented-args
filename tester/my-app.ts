@@ -10,6 +10,10 @@ const args = new TalentedArgs({
   version: 'v666',
   executable: 'my-awesome-app',
   logo_path: libPath.resolve(__dirname, 'my_ascii.txt'),
+  styles: {
+    banner_title: ['bgRedBright', 'whiteBright', 'underline'],
+    banner_logo: ['red'],
+  },
   defs: [
     {
       name: 'option1',

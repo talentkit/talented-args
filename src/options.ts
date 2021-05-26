@@ -1,6 +1,7 @@
 import { HelpDefinition, IArgDefinition, normalizeAndValidateArgDefinition } from './definitions';
 import { OptionsValidationError } from './errors';
-import { isPlainObject } from './tools';
+import { IStyleSpec, IStyleSpecKey } from './styling';
+import { deepMerge, isPlainObject } from './tools';
 
 export interface IOptions<TDestination, TCommands extends string = never> {
   /**
@@ -44,6 +45,12 @@ export interface IOptions<TDestination, TCommands extends string = never> {
    * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
    */
   help?: Omit<IArgDefinition<any, any>, 'command' | 'destination'>;
+
+  /**
+   * Optionally override default styling. Set null if you want to disable all the defaults.
+   * Set null for any particular style to disable that style only.
+   */
+  styles?: IStyleSpec;
 }
 
 export function normalizeAndValidateOptions<TDestination, TCommands extends string>(
@@ -60,6 +67,19 @@ export function normalizeAndValidateOptions<TDestination, TCommands extends stri
       `"commands" must be given as an object lookup of "command_name" -> "Textual description"`
     );
   }
+
+  options.styles =
+    options.styles === null
+      ? {}
+      : deepMerge(
+          {
+            command_name: 'bold',
+            banner_footer: 'italic',
+            banner_logo: 'cyan',
+            banner_title: ['bold', 'underline'],
+          } as IStyleSpec,
+          options.styles
+        );
 
   return options;
 }
