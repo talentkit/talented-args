@@ -71,16 +71,37 @@ export interface IArgDefinition<TDestination, TType> {
   destination?: DeepStringPath<TDestination> | string;
 }
 
+/**
+ * Internal representation of the definition that is compatible with command-line-args library
+ */
+export interface INormalizedArgDefinition<TDestination, TType>
+  extends IArgDefinition<TDestination, TType> {
+  lazyMultiple: any;
+  defaultOption: any;
+  defaultValue: any;
+  typeLabel: any;
+}
+
 export function normalizeAndValidateArgDefinition<TDestination, TType>(
   definition: IArgDefinition<TDestination, TType>
-) {
+): INormalizedArgDefinition<TDestination, TType> {
   if (typeof definition !== 'object') {
     throw new DefinitionValidationError(`Definition must be an object`);
   }
-  if (!definition.name) {
+
+  const result = { ...definition } as INormalizedArgDefinition<TDestination, TType>;
+
+  if (!result.name) {
     throw new DefinitionValidationError(`Definition must have a name`);
   }
-  return definition;
+
+  // Affix camelCase properties that command-line-args library prefer
+  result.lazyMultiple = result.lazy_multiple;
+  result.defaultOption = result.default_option;
+  result.defaultValue = result.default_value;
+  result.typeLabel = result.type_label;
+
+  return result;
 }
 
 export const HelpDefinition: IArgDefinition<any, any> = {
@@ -88,5 +109,4 @@ export const HelpDefinition: IArgDefinition<any, any> = {
   type: Boolean,
   alias: 'h',
   description: `Show help`,
-  destination: '__help__',
 };

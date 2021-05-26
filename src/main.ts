@@ -6,17 +6,21 @@ import commandLineArgs from 'command-line-args';
 import commandLineUsage from 'command-line-usage';
 import TableLayout from 'table-layout/dist';
 
-import { IArgDefinition, normalizeAndValidateArgDefinition } from './definitions';
+import {
+  IArgDefinition,
+  INormalizedArgDefinition,
+  normalizeAndValidateArgDefinition,
+} from './definitions';
 import { InvalidArgDefinitionError, InvalidCommandError } from './errors';
 import { IOptions, normalizeAndValidateOptions } from './options';
-import { AnyRecord, deepGet, deepMerge, deepSet } from './tools';
+import { AnyRecord, deepMerge, deepSet } from './tools';
 
 /**
  * Main class to define and parse command line arguments
  */
 export class TalentedArgs<TDestination extends AnyRecord, TCommands extends string = never> {
   private options: IOptions<TDestination, TCommands>;
-  private defs: IArgDefinition<TDestination, any>[];
+  private defs: INormalizedArgDefinition<TDestination, any>[];
   private appInfo: IAppInfo;
 
   constructor(options?: IOptions<TDestination, TCommands>) {
@@ -41,12 +45,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
     if (!this.options.help) {
       return false;
     }
-    const destination = this.options.help.destination || this.options.help.name;
-    if (!destination) {
-      return false;
-    }
-    const value = deepGet(result, destination);
-    return !!value;
+    return !!result[this.options.help.name];
   }
 
   /**
@@ -79,7 +78,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 
   private parseSimple(argv: string[]) {
     if (this.options.help) {
-      this.defs.push(this.options.help);
+      this.defs.push(normalizeAndValidateArgDefinition(this.options.help));
     }
 
     const result = commandLineArgs(this.defs, { argv: argv.slice(2) });

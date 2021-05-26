@@ -43,7 +43,7 @@ export interface IOptions<TDestination, TCommands extends string = never> {
   /**
    * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
    */
-  help?: IArgDefinition<any, any>;
+  help?: Omit<IArgDefinition<any, any>, 'command' | 'destination'>;
 }
 
 export function normalizeAndValidateOptions<TDestination, TCommands extends string>(

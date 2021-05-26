@@ -201,22 +201,3 @@ deepSet.isIndex = value => {
     value < 9007199254740991
   );
 };
-
-/**
- * Get value at a deep property inside object
- * Extracted from lodash.get().
- */
-export function deepGet<TTarget extends AnyRecord, TPath extends string>(
-  object: TTarget,
-  path: ValueAtDeepStringPath<TTarget, TPath> | string
-) {
-  const segments = pathToSegments(path);
-
-  let index = 0;
-  const length = segments.length;
-
-  while (object != null && index < length) {
-    object = object[String(path[index++])];
-  }
-  return index && index == length ? object : undefined;
-}
