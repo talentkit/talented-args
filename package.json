@@ -1,6 +1,6 @@
 {
   "name": "talented-args",
-  "version": "0.0.1-beta",
+  "version": "0.0.2-beta",
   "description": "Command line arguments parser, with fancy looks, command support and types. Library, not a \"framework\".",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
