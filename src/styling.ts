@@ -84,9 +84,9 @@ export function createStyleSpecPainter(styleSpec: IStyleSpec): IStyleSpecPainter
     });
 
     result[key] = str => {
-      if (!methods.length) {
+      if (!str || !methods.length) {
         // Fast pass
-        return str;
+        return str || '';
       }
 
       if (str.indexOf('\n') < 0) {
