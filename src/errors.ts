@@ -20,7 +20,10 @@ export class TalentedArgsError extends Error {
 
 export class InvalidCommandError extends TalentedArgsError {
   constructor(public command: string, public available: string[]) {
-    super(`Invalid command: ${command}. Must be one of ${available.join(', ')}`, 500);
+    super(
+      `Invalid command: ${command}. Must be one of" ${available.map(x => `"${x}"`).join(', ')}`,
+      500
+    );
   }
 }
 

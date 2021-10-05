@@ -1,6 +1,6 @@
 import { HelpDefinition, IArgDefinition, normalizeAndValidateArgDefinition } from './definitions';
 import { OptionsValidationError } from './errors';
-import { IStyleSpec, IStyleSpecKey } from './styling';
+import { IStyleSpec } from './styling';
 import { deepMerge, isPlainObject } from './tools';
 
 export interface IOptions<TDestination, TCommands extends string = never> {
@@ -11,7 +11,7 @@ export interface IOptions<TDestination, TCommands extends string = never> {
 
   /**
    * Name of the executable that is called when running this program. If not provided, we determine it automatically
-   * (but this might be innacurate, depending on how your app is structured)
+   * (but this might be inaccurate, depending on how your app is structured)
    */
   executable?: string;
 
