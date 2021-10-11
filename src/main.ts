@@ -77,7 +77,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICom
    * Execute parsing. Returns an object with parsed values.
    * NOTE: This can also halt the application and show the help page, in some cases
    */
-  parseOrDie(argv?: string[]): TDestination & { command?: TCommands } {
+  parseOrDie(argv?: string[]): TDestination & { command?: StringKeys<TCommands> } {
     argv = argv || process.argv;
     return this.options.commands ? this.parseWithCommands(argv) : this.parseSimple(argv);
   }
