@@ -13,14 +13,14 @@ import {
 import { InvalidArgDefinitionError, InvalidCommandError } from './errors';
 import { IOptions, normalizeAndValidateOptions } from './options';
 import { IStyleSpecPainter, createStyleSpecPainter } from './styling';
-import { AnyRecord, deepMerge, deepSet } from './tools';
+import { AnyRecord, deepMerge, deepSet, typedKeys } from './tools';
 
 /**
  * Main class to define and parse command line arguments
  */
 export class TalentedArgs<TDestination extends AnyRecord, TCommands extends string = never> {
   private options: IOptions<TDestination, TCommands>;
-  private defs: INormalizedArgDefinition<TDestination, any>[];
+  private defs: INormalizedArgDefinition<TDestination, any, TCommands>[];
   private appInfo: IAppInfo;
   private painter: IStyleSpecPainter;
 
@@ -53,7 +53,11 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
   /**
    * Add an arg definition. Can be used in a builder-like pattern
    */
-  add(definition: IArgDefinition<TDestination, any> | IArgDefinition<TDestination, any>[]): this {
+  add(
+    definition:
+      | IArgDefinition<TDestination, any, TCommands>
+      | IArgDefinition<TDestination, any, TCommands>[]
+  ): this {
     if (typeof definition !== 'object') {
       throw new InvalidArgDefinitionError('definitions must be given as objects or arrays');
     }
@@ -99,6 +103,28 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
     return result;
   }
 
+  private getCommandSummary(command: TCommands): string {
+    const val = this.options.commands[command];
+    if (!val) {
+      return '';
+    }
+    if (typeof val === 'object') {
+      return val.summary;
+    }
+    return val;
+  }
+
+  private getCommandDetails(command: TCommands): string {
+    const val = this.options.commands[command];
+    if (!val) {
+      return '';
+    }
+    if (typeof val === 'object') {
+      return val.details || val.summary;
+    }
+    return val;
+  }
+
   private parseWithCommands = (argv: string[]) => {
     const commonDefs = [];
     const defsByCommand = {};
@@ -110,7 +136,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
           if (!this.options.commands[command]) {
             throw new InvalidCommandError(command, Object.keys(this.options.commands));
           }
-          defsByCommand[command] = (defsByCommand[command] || []).concat(def);
+          defsByCommand[String(command)] = (defsByCommand[String(command)] || []).concat(def);
         }
       } else {
         commonDefs.push(def);
@@ -127,16 +153,18 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
       stopAtFirstUnknown: true,
     });
 
-    const unknownArgs = result._unknown || [];
+    const unknownArgs = result._unknown ? result._unknown.slice() : [];
     const command = unknownArgs.splice(0, 1)[0];
+    // Unknown args all go into command, don't keep them
+    delete result._unknown;
 
     if (this.hasHelpFlag(result) || !command) {
       // Show help for global application
 
-      const commandsHelp = Object.keys(this.options.commands).map(command => {
+      const commandsHelp = typedKeys(this.options.commands).map(command => {
         return {
           name: this.painter.command_name(command),
-          summary: this.painter.command_summary(this.options.commands[command]),
+          summary: this.painter.command_summary(this.getCommandSummary(command)),
         };
       });
 
@@ -172,13 +200,17 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
     // Process the rest of flags for command
 
     const commandDefs = (defsByCommand[command] || []).concat(this.options.help || []);
-    const commandOptions = commandLineArgs(commandDefs, {
+    const commandResult = commandLineArgs(commandDefs, {
       argv: unknownArgs,
     });
 
-    if (commandOptions.help) {
+    if (commandResult.help) {
       // Show help for selected command
       return this.printHelpAndExit([
+        {
+          header: `Command: ${command}`,
+          content: this.getCommandDetails(command),
+        },
         {
           header: 'Command-specific options',
           optionList: commandDefs,
@@ -192,8 +224,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 
     // Normalize and merge all options
     setDestinations(commonDefs, result);
-    setDestinations(commandDefs, commandOptions);
-    deepMerge(result, commandOptions);
+    setDestinations(commandDefs, commandResult);
+    deepMerge(result, commandResult);
     result.command = command;
 
     return result;
@@ -221,9 +253,9 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 /**
  * Apply "destination" from defs to parsed options. Mutates options
  */
-function setDestinations<TDestination, TType>(
-  defs: Array<IArgDefinition<TDestination, TType>>,
-  options: IOptions<TDestination, any>
+function setDestinations<TDestination, TType, TCommands extends string>(
+  defs: Array<IArgDefinition<TDestination, TType, TCommands>>,
+  options: IOptions<TDestination, TCommands>
 ) {
   for (const def of defs) {
     if (def.destination !== undefined && def.destination !== def.name) {
@@ -310,7 +342,7 @@ interface IAppInfo {
   version: string;
 }
 
-function getAppInfo(options: IOptions<any>): IAppInfo {
+function getAppInfo(options: IOptions<any, any>): IAppInfo {
   const hasTitle = options.title !== undefined;
   const hasDescription = options.description !== undefined;
   const hasVersion = options.version !== undefined;

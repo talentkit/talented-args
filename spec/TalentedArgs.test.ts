@@ -1,3 +1,6 @@
+import { LINE_FEED } from 'ts-jest/dist/constants';
+
+import { IOptions } from '../src/options';
 import { createTestArgs } from './test_tools';
 
 describe('talentedArgs', () => {
@@ -53,6 +56,99 @@ describe('talentedArgs', () => {
         x: {
           z: 'default value',
         },
+      });
+    });
+  });
+
+  describe('for an app with commands', () => {
+    const makeArgs = () =>
+      createTestArgs({
+        commands: {
+          foo: {
+            summary: 'A foo command',
+            details: 'This is a description of foo\n\nIt can be multiple lines',
+          },
+          bar: 'A bar command, without details',
+          baz: 'Something else entirely',
+        },
+        defs: [
+          {
+            name: 'unrelated',
+          },
+          {
+            name: 'fooOpt',
+            command: 'foo',
+          },
+          {
+            name: 'barOpt',
+            command: 'bar',
+          },
+          {
+            name: 'fooBarOpt',
+            command: ['foo', 'bar'],
+          },
+        ],
+      });
+
+    it('will print help if command is not specified', () => {
+      const args = makeArgs();
+
+      expect(args.parseOrDie(['/usr/bin/node', './my-app', '--unrelated'])).toBeUndefined();
+      expect(args._out.length).toBeTruthy();
+      expect(args._exitCode).toBeFalsy();
+    });
+
+    it('will parse command options', () => {
+      const args = makeArgs();
+
+      expect(
+        args.parseOrDie(['/usr/bin/node', './my-app', '--unrelated', 'a', 'foo', '--fooOpt', 'b'])
+      ).toEqual({
+        command: 'foo',
+        fooOpt: 'b',
+        unrelated: 'a',
+      });
+
+      expect(
+        args.parseOrDie(['/usr/bin/node', './my-app', 'bar', '--fooBarOpt', 'a', '--barOpt', 'b'])
+      ).toEqual({
+        command: 'bar',
+        fooBarOpt: 'a',
+        barOpt: 'b',
+      });
+
+      expect(args.parseOrDie(['/usr/bin/node', './my-app', 'baz'])).toEqual({
+        command: 'baz',
+      });
+    });
+
+    it('will generate correct base help', () => {
+      const args = makeArgs();
+      args.parseOrDie(['/usr/bin/node', './my-app', '-h']);
+      expect(args._out[1]).toMatch('A foo command');
+      expect(args._out[1]).toMatch('A bar command, without details');
+      expect(args._out[1]).toMatch('Something else entirely');
+    });
+
+    describe('will generate correct command-specific help', () => {
+      it('for command with details', () => {
+        const args = makeArgs();
+
+        args.parseOrDie(['/usr/bin/node', './my-app', 'foo', '-h']);
+
+        expect(args._out[1]).toMatch('Command: foo');
+        expect(args._out[1]).toMatch('This is a description of foo');
+        expect(args._out[1]).toMatch('It can be multiple lines');
+        expect(args._out[1]).not.toMatch('A bar command, without details');
+      });
+
+      it('for command without details', () => {
+        const args = makeArgs();
+
+        args.parseOrDie(['/usr/bin/node', './my-app', 'bar', '-h']);
+
+        expect(args._out[1]).toMatch('Command: bar');
+        expect(args._out[1]).toMatch('A bar command, without details');
       });
     });
   });

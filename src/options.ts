@@ -3,7 +3,19 @@ import { OptionsValidationError } from './errors';
 import { IStyleSpec } from './styling';
 import { deepMerge, isPlainObject } from './tools';
 
-export interface IOptions<TDestination, TCommands extends string = never> {
+export interface ICommandOptions {
+  /**
+   * Short command description, displayed in the command list
+   */
+  summary: string;
+
+  /**
+   * Longer text, with further command details. Displayed instead of description when you bring up command-specific help.
+   */
+  details?: string;
+}
+
+export interface IOptions<TDestination = any, TCommands extends string = never> {
   /**
    * Program title. If not provided, it will be loaded from package.json.
    */
@@ -28,12 +40,12 @@ export interface IOptions<TDestination, TCommands extends string = never> {
   /**
    * List of initial arg definitions. Can also be provided later.
    */
-  defs?: Array<IArgDefinition<TDestination, any>>;
+  defs?: IArgDefinition<TDestination, any, TCommands>[];
 
   /**
-   * Lookup of supported commands towards their descriptions
+   * Lookup of supported commands towards their options. You can also set just string, which will become description.
    */
-  commands?: { [key in TCommands]: string };
+  commands?: { [key in TCommands]: string | ICommandOptions };
 
   /**
    * Path to the file with ASCII art logo of the product, to be displayed to the right of the help screen
@@ -44,7 +56,7 @@ export interface IOptions<TDestination, TCommands extends string = never> {
   /**
    * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
    */
-  help?: Omit<IArgDefinition<any, any>, 'command' | 'destination'>;
+  help?: Omit<IArgDefinition<TDestination, any, TCommands>, 'command' | 'destination'>;
 
   /**
    * Optionally override default styling. Set null if you want to disable all the defaults.

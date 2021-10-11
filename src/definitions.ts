@@ -1,7 +1,7 @@
 import { DefinitionValidationError } from './errors';
 import { DeepStringPath } from './tools';
 
-export interface IArgDefinition<TDestination, TType> {
+export interface IArgDefinition<TDestination, TType, TCommands extends string = never> {
   /**
    * Name of the option, required
    */
@@ -59,10 +59,12 @@ export interface IArgDefinition<TDestination, TType> {
   group?: string;
 
   /**
-   * If commands are used, this will distinguish shared commands and commands used per group.
-   * It will also set default group for this arg (for help display).
+   * Command or commands this arg belongs to. This is how we distinguish global and command-specific args.
+   * Global args will have their help shown on the main page. Command-specific args on the page for commands they belong to.
+   * NOTE: This needs "any" to guard against TCommand being defined by this, instead of Options
+   *       https://stackoverflow.com/questions/69529837/typescript-generic-union-resolution-order
    */
-  command?: string;
+  command?: any | TCommands | TCommands[];
 
   /**
    * Path on which to save the parsed value. Can contain dot-s, like in "lodash.set()".
@@ -74,22 +76,22 @@ export interface IArgDefinition<TDestination, TType> {
 /**
  * Internal representation of the definition that is compatible with command-line-args library
  */
-export interface INormalizedArgDefinition<TDestination, TType>
-  extends IArgDefinition<TDestination, TType> {
+export interface INormalizedArgDefinition<TDestination, TType, TCommands extends string>
+  extends IArgDefinition<TDestination, TType, TCommands> {
   lazyMultiple: any;
   defaultOption: any;
   defaultValue: any;
   typeLabel: any;
 }
 
-export function normalizeAndValidateArgDefinition<TDestination, TType>(
-  definition: IArgDefinition<TDestination, TType>
-): INormalizedArgDefinition<TDestination, TType> {
+export function normalizeAndValidateArgDefinition<TDestination, TType, TCommands extends string>(
+  definition: IArgDefinition<TDestination, TType, TCommands>
+): INormalizedArgDefinition<TDestination, TType, TCommands> {
   if (typeof definition !== 'object') {
     throw new DefinitionValidationError(`Definition must be an object`);
   }
 
-  const result = { ...definition } as INormalizedArgDefinition<TDestination, TType>;
+  const result = { ...definition } as INormalizedArgDefinition<TDestination, TType, TCommands>;
 
   if (!result.name) {
     throw new DefinitionValidationError(`Definition must have a name`);

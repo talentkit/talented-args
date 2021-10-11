@@ -2,6 +2,15 @@ export type AnyRecord = Record<string, any>;
 export type AnyFunction = (...args: any[]) => any;
 export type StringKeys<T> = keyof T extends string ? keyof T : never;
 
+/**
+ * Like Object.keys(), except preserves types
+ */
+export function typedKeys<T extends AnyRecord>(target: T): Array<keyof T> {
+  return Object.keys(target) as Array<keyof T>;
+}
+
+// *********************************************************************************************************************
+
 type RecursionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 'max';
 type NextRecursionLevel<Level> = Level extends 0
   ? 1
