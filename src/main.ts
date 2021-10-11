@@ -11,16 +11,16 @@ import {
   normalizeAndValidateArgDefinition,
 } from './definitions';
 import { InvalidArgDefinitionError, InvalidCommandError } from './errors';
-import { IOptions, normalizeAndValidateOptions } from './options';
+import { ICommandsLookup, IOptions, normalizeAndValidateOptions } from './options';
 import { IStyleSpecPainter, createStyleSpecPainter } from './styling';
-import { AnyRecord, deepMerge, deepSet, typedKeys } from './tools';
+import { AnyRecord, StringKeys, deepMerge, deepSet, typedKeys } from './tools';
 
 /**
  * Main class to define and parse command line arguments
  */
-export class TalentedArgs<TDestination extends AnyRecord, TCommands extends string = never> {
+export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICommandsLookup> {
   private options: IOptions<TDestination, TCommands>;
-  private defs: INormalizedArgDefinition<TDestination, any, TCommands>[];
+  private defs: INormalizedArgDefinition<TDestination, any, StringKeys<TCommands>>[];
   private appInfo: IAppInfo;
   private painter: IStyleSpecPainter;
 
@@ -55,8 +55,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
    */
   add(
     definition:
-      | IArgDefinition<TDestination, any, TCommands>
-      | IArgDefinition<TDestination, any, TCommands>[]
+      | IArgDefinition<TDestination, any, StringKeys<TCommands>>
+      | IArgDefinition<TDestination, any, StringKeys<TCommands>>[]
   ): this {
     if (typeof definition !== 'object') {
       throw new InvalidArgDefinitionError('definitions must be given as objects or arrays');
@@ -103,7 +103,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
     return result;
   }
 
-  private getCommandSummary(command: TCommands): string {
+  private getCommandSummary(command: StringKeys<TCommands>): string {
     const val = this.options.commands[command];
     if (!val) {
       return '';
@@ -114,7 +114,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
     return val;
   }
 
-  private getCommandDetails(command: TCommands): string {
+  private getCommandDetails(command: StringKeys<TCommands>): string {
     const val = this.options.commands[command];
     if (!val) {
       return '';
@@ -253,8 +253,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends stri
 /**
  * Apply "destination" from defs to parsed options. Mutates options
  */
-function setDestinations<TDestination, TType, TCommands extends string>(
-  defs: Array<IArgDefinition<TDestination, TType, TCommands>>,
+function setDestinations<TDestination, TType, TCommands extends ICommandsLookup>(
+  defs: Array<IArgDefinition<TDestination, TType, StringKeys<TCommands>>>,
   options: IOptions<TDestination, TCommands>
 ) {
   for (const def of defs) {
@@ -342,7 +342,7 @@ interface IAppInfo {
   version: string;
 }
 
-function getAppInfo(options: IOptions<any, any>): IAppInfo {
+function getAppInfo(options: IOptions<any, any, any>): IAppInfo {
   const hasTitle = options.title !== undefined;
   const hasDescription = options.description !== undefined;
   const hasVersion = options.version !== undefined;

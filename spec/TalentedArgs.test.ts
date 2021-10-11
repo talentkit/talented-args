@@ -1,6 +1,3 @@
-import { LINE_FEED } from 'ts-jest/dist/constants';
-
-import { IOptions } from '../src/options';
 import { createTestArgs } from './test_tools';
 
 describe('talentedArgs', () => {

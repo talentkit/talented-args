@@ -5,8 +5,8 @@ export type StringKeys<T> = keyof T extends string ? keyof T : never;
 /**
  * Like Object.keys(), except preserves types
  */
-export function typedKeys<T extends AnyRecord>(target: T): Array<keyof T> {
-  return Object.keys(target) as Array<keyof T>;
+export function typedKeys<T extends AnyRecord>(target: T): Array<StringKeys<T>> {
+  return Object.keys(target) as Array<StringKeys<T>>;
 }
 
 // *********************************************************************************************************************

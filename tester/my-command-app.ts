@@ -26,7 +26,7 @@ const args = new TalentedArgs({
     {
       name: 'foo1',
       description: 'This is option for foo',
-      command: 'foo',
+      command: ['bar'],
     },
     {
       name: 'bar1',

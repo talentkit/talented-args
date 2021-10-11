@@ -1,6 +1,6 @@
 {
   "name": "talented-args",
-  "version": "0.2.0-beta",
+  "version": "0.2.1-beta",
   "description": "Command line arguments parser, with fancy looks, command support and types. Library, not a \"framework\".",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -15,7 +15,7 @@
     "@types/jest": "^26.0.23",
     "@typescript-eslint/eslint-plugin": "^4.25.0",
     "@typescript-eslint/parser": "^4.25.0",
-    "eslint": "^7.27.0",
+    "eslint": "^7.32.0",
     "eslint-config-prettier": "^8.3.0",
     "import-sort-style-module": "^6.0.0",
     "jest": "^27.0.1",
@@ -23,7 +23,7 @@
     "prettier-plugin-import-sort": "0.0.7",
     "ts-jest": "^27.0.0",
     "ts-node": "^10.0.0",
-    "typescript": "^4.4.3"
+    "typescript": "4.3.5"
   },
   "keywords": [],
   "author": "",

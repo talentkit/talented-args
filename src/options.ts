@@ -1,7 +1,7 @@
 import { HelpDefinition, IArgDefinition, normalizeAndValidateArgDefinition } from './definitions';
 import { OptionsValidationError } from './errors';
 import { IStyleSpec } from './styling';
-import { deepMerge, isPlainObject } from './tools';
+import { StringKeys, deepMerge, isPlainObject } from './tools';
 
 export interface ICommandOptions {
   /**
@@ -15,7 +15,17 @@ export interface ICommandOptions {
   details?: string;
 }
 
-export interface IOptions<TDestination = any, TCommands extends string = never> {
+export type ICommandsLookup = { [key: string]: string | ICommandOptions };
+
+export interface IOptions<
+  TDestination,
+  TCommands extends ICommandsLookup = never,
+  TDef extends IArgDefinition<TDestination, any, StringKeys<TCommands>> = IArgDefinition<
+    TDestination,
+    any,
+    StringKeys<TCommands>
+  >
+> {
   /**
    * Program title. If not provided, it will be loaded from package.json.
    */
@@ -40,12 +50,12 @@ export interface IOptions<TDestination = any, TCommands extends string = never> 
   /**
    * List of initial arg definitions. Can also be provided later.
    */
-  defs?: IArgDefinition<TDestination, any, TCommands>[];
+  defs?: Array<TDef>;
 
   /**
    * Lookup of supported commands towards their options. You can also set just string, which will become description.
    */
-  commands?: { [key in TCommands]: string | ICommandOptions };
+  commands?: TCommands;
 
   /**
    * Path to the file with ASCII art logo of the product, to be displayed to the right of the help screen
@@ -56,7 +66,7 @@ export interface IOptions<TDestination = any, TCommands extends string = never> 
   /**
    * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
    */
-  help?: Omit<IArgDefinition<TDestination, any, TCommands>, 'command' | 'destination'>;
+  help?: Omit<IArgDefinition<TDestination, any, StringKeys<TCommands>>, 'command' | 'destination'>;
 
   /**
    * Optionally override default styling. Set null if you want to disable all the defaults.
@@ -65,13 +75,13 @@ export interface IOptions<TDestination = any, TCommands extends string = never> 
   styles?: IStyleSpec;
 }
 
-export function normalizeAndValidateOptions<TDestination, TCommands extends string>(
+export function normalizeAndValidateOptions<TDestination, TCommands extends ICommandsLookup>(
   rawOptions: IOptions<TDestination, TCommands>
 ) {
   const options = {
     ...rawOptions,
   } as IOptions<TDestination, TCommands>;
-  options.defs = (rawOptions.defs || []).map(def => normalizeAndValidateArgDefinition(def));
+  options.defs = (rawOptions.defs || []).map(def => normalizeAndValidateArgDefinition(def)) as any;
   options.help = rawOptions.help || (rawOptions.help === undefined && HelpDefinition);
 
   if (options.commands && !isPlainObject(options.commands)) {
