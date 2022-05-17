@@ -3,7 +3,7 @@ import { OptionsValidationError } from './errors';
 import { IStyleSpec } from './styling';
 import { StringKeys, deepMerge, isPlainObject } from './tools';
 
-export interface ICommandOptions {
+export interface ICommandOption {
   /**
    * Short command description, displayed in the command list
    */
@@ -15,7 +15,7 @@ export interface ICommandOptions {
   details?: string;
 }
 
-export type ICommandsLookup = { [key: string]: string | ICommandOptions };
+export type ICommandsLookup = { [key: string]: string | ICommandOption };
 
 export interface IOptions<
   TDestination,

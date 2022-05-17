@@ -7,12 +7,18 @@ import {
   OptionsValidationError as TalentedArgsOptionsValidationError,
 } from './errors';
 import { TalentedArgs } from './main';
-import { IOptions as TalentedArgOptions } from './options';
+import {
+  ICommandOption as TalentedArgCommandOption,
+  IOptions as TalentedArgOptions,
+  ICommandsLookup as TalentedArgsCommandsLookup,
+} from './options';
 
 export {
   TalentedArgs,
   TalentedArgDefinition,
   TalentedArgOptions,
+  TalentedArgCommandOption,
+  TalentedArgsCommandsLookup,
   TalentedArgsError,
   TalentedArgsDefinitionValidationError,
   TalentedArgsInvalidArgDefinitionError,
