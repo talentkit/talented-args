@@ -18,9 +18,11 @@ export interface ICommandOption {
 export type ICommandsLookup = { [key: string]: string | ICommandOption };
 
 export interface IOptions<
+  TName,
   TDestination,
   TCommands extends ICommandsLookup = never,
-  TDef extends IArgDefinition<TDestination, any, StringKeys<TCommands>> = IArgDefinition<
+  TDef extends IArgDefinition<TName, TDestination, any, StringKeys<TCommands>> = IArgDefinition<
+    TName,
     TDestination,
     any,
     StringKeys<TCommands>
@@ -66,7 +68,10 @@ export interface IOptions<
   /**
    * Definition to use for triggering the help screen. It comes with a reasonable default. Set to null to disable.
    */
-  help?: Omit<IArgDefinition<TDestination, any, StringKeys<TCommands>>, 'command' | 'destination'>;
+  help?: Omit<
+    IArgDefinition<TName, TDestination, any, StringKeys<TCommands>>,
+    'command' | 'destination'
+  >;
 
   /**
    * Optionally override default styling. Set null if you want to disable all the defaults.
@@ -75,12 +80,12 @@ export interface IOptions<
   styles?: IStyleSpec;
 }
 
-export function normalizeAndValidateOptions<TDestination, TCommands extends ICommandsLookup>(
-  rawOptions: IOptions<TDestination, TCommands>
+export function normalizeAndValidateOptions<TName, TDestination, TCommands extends ICommandsLookup>(
+  rawOptions: IOptions<TName, TDestination, TCommands>
 ) {
   const options = {
     ...rawOptions,
-  } as IOptions<TDestination, TCommands>;
+  } as IOptions<TName, TDestination, TCommands>;
   options.defs = (rawOptions.defs || []).map(def => normalizeAndValidateArgDefinition(def)) as any;
   options.help = rawOptions.help || (rawOptions.help === undefined && HelpDefinition);
 

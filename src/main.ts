@@ -18,13 +18,17 @@ import { AnyRecord, StringKeys, deepMerge, deepSet, typedKeys } from './tools';
 /**
  * Main class to define and parse command line arguments
  */
-export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICommandsLookup> {
-  private options: IOptions<TDestination, TCommands>;
-  private defs: INormalizedArgDefinition<TDestination, any, StringKeys<TCommands>>[];
+export class TalentedArgs<
+  TName extends AnyRecord,
+  TDestination extends AnyRecord,
+  TCommands extends ICommandsLookup
+> {
+  private options: IOptions<TName, TDestination, TCommands>;
+  private defs: INormalizedArgDefinition<TName, TDestination, any, StringKeys<TCommands>>[];
   private appInfo: IAppInfo;
   private painter: IStyleSpecPainter;
 
-  constructor(options?: IOptions<TDestination, TCommands>) {
+  constructor(options?: IOptions<TName, TDestination, TCommands>) {
     this.options = normalizeAndValidateOptions(options);
     this.defs = [];
 
@@ -55,8 +59,8 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICom
    */
   add(
     definition:
-      | IArgDefinition<TDestination, any, StringKeys<TCommands>>
-      | IArgDefinition<TDestination, any, StringKeys<TCommands>>[]
+      | IArgDefinition<TName, TDestination, any, StringKeys<TCommands>>
+      | IArgDefinition<TName, TDestination, any, StringKeys<TCommands>>[]
   ): this {
     if (typeof definition !== 'object') {
       throw new InvalidArgDefinitionError('definitions must be given as objects or arrays');
@@ -77,7 +81,7 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICom
    * Execute parsing. Returns an object with parsed values.
    * NOTE: This can also halt the application and show the help page, in some cases
    */
-  parseOrDie(argv?: string[]): TDestination & { command?: StringKeys<TCommands> } {
+  parseOrDie(argv?: string[]): IParsedArgs<TName, TDestination, TCommands> {
     argv = argv || process.argv;
     return this.options.commands ? this.parseWithCommands(argv) : this.parseSimple(argv);
   }
@@ -250,17 +254,23 @@ export class TalentedArgs<TDestination extends AnyRecord, TCommands extends ICom
   }
 }
 
+export type IParsedArgs<
+  TName extends AnyRecord,
+  TDestination extends AnyRecord,
+  TCommands extends ICommandsLookup
+> = TName & TDestination & { command?: StringKeys<TCommands> };
+
 /**
  * Apply "destination" from defs to parsed options. Mutates options
  */
-function setDestinations<TDestination, TType, TCommands extends ICommandsLookup>(
-  defs: Array<IArgDefinition<TDestination, TType, StringKeys<TCommands>>>,
-  options: IOptions<TDestination, TCommands>
+function setDestinations<TName, TDestination, TType, TCommands extends ICommandsLookup>(
+  defs: Array<IArgDefinition<TName, TDestination, TType, StringKeys<TCommands>>>,
+  options: IOptions<TName, TDestination, TCommands>
 ) {
   for (const def of defs) {
     if (def.destination !== undefined && def.destination !== def.name) {
-      const value = options[def.name];
-      delete options[def.name];
+      const value = options[def.name as any];
+      delete options[def.name as any];
 
       // If destination is false or null, we don't include it at all
       if (def.destination) {
@@ -342,7 +352,7 @@ interface IAppInfo {
   version: string;
 }
 
-function getAppInfo(options: IOptions<any, any, any>): IAppInfo {
+function getAppInfo(options: IOptions<any, any, any, any>): IAppInfo {
   const hasTitle = options.title !== undefined;
   const hasDescription = options.description !== undefined;
   const hasVersion = options.version !== undefined;

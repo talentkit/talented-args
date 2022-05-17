@@ -11,7 +11,7 @@ export function typedKeys<T extends AnyRecord>(target: T): Array<StringKeys<T>> 
 
 // *********************************************************************************************************************
 
-type RecursionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 'max';
+type RecursionLevel = 0 | 1 | 2 | 3 | 4 | 'max';
 type NextRecursionLevel<Level> = Level extends 0
   ? 1
   : Level extends 1
@@ -20,8 +20,6 @@ type NextRecursionLevel<Level> = Level extends 0
   ? 3
   : Level extends 3
   ? 4
-  : Level extends 4
-  ? 5
   : 'max';
 
 export type DeepStringPath<TTarget extends AnyRecord, TLevel extends RecursionLevel = 0> =

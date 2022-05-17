@@ -6,7 +6,7 @@ import {
   InvalidCommandError as TalentedArgsInvalidCommandError,
   OptionsValidationError as TalentedArgsOptionsValidationError,
 } from './errors';
-import { TalentedArgs } from './main';
+import { TalentedArgs, IParsedArgs as TalentedParsedArgs } from './main';
 import {
   ICommandOption as TalentedArgCommandOption,
   IOptions as TalentedArgOptions,
@@ -15,6 +15,7 @@ import {
 
 export {
   TalentedArgs,
+  TalentedParsedArgs,
   TalentedArgDefinition,
   TalentedArgOptions,
   TalentedArgCommandOption,

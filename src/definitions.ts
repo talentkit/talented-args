@@ -1,11 +1,11 @@
 import { DefinitionValidationError } from './errors';
-import { DeepStringPath } from './tools';
+import { DeepStringPath, StringKeys } from './tools';
 
-export interface IArgDefinition<TDestination, TType, TCommand extends string = never> {
+export interface IArgDefinition<TName, TDestination, TType, TCommand extends string = never> {
   /**
    * Name of the option, required
    */
-  name: string;
+  name: StringKeys<TName> | string;
 
   /**
    * Command description
@@ -74,22 +74,32 @@ export interface IArgDefinition<TDestination, TType, TCommand extends string = n
 /**
  * Internal representation of the definition that is compatible with command-line-args library
  */
-export interface INormalizedArgDefinition<TDestination, TType, TCommand extends string>
-  extends IArgDefinition<TDestination, TType, TCommand> {
+export interface INormalizedArgDefinition<TName, TDestination, TType, TCommand extends string>
+  extends IArgDefinition<TName, TDestination, TType, TCommand> {
   lazyMultiple: any;
   defaultOption: any;
   defaultValue: any;
   typeLabel: any;
 }
 
-export function normalizeAndValidateArgDefinition<TDestination, TType, TCommand extends string>(
-  definition: IArgDefinition<TDestination, TType, TCommand>
-): INormalizedArgDefinition<TDestination, TType, TCommand> {
+export function normalizeAndValidateArgDefinition<
+  TName,
+  TDestination,
+  TType,
+  TCommand extends string
+>(
+  definition: IArgDefinition<TName, TDestination, TType, TCommand>
+): INormalizedArgDefinition<TName, TDestination, TType, TCommand> {
   if (typeof definition !== 'object') {
     throw new DefinitionValidationError(`Definition must be an object`);
   }
 
-  const result = { ...definition } as INormalizedArgDefinition<TDestination, TType, TCommand>;
+  const result = { ...definition } as INormalizedArgDefinition<
+    TName,
+    TDestination,
+    TType,
+    TCommand
+  >;
 
   if (!result.name) {
     throw new DefinitionValidationError(`Definition must have a name`);
@@ -104,7 +114,7 @@ export function normalizeAndValidateArgDefinition<TDestination, TType, TCommand 
   return result;
 }
 
-export const HelpDefinition: IArgDefinition<any, any> = {
+export const HelpDefinition: IArgDefinition<any, any, any> = {
   name: 'help',
   type: Boolean,
   alias: 'h',
