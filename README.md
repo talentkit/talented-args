@@ -14,6 +14,22 @@ Added stuff:
 
 ### Release log
 
+#### 0.2.5-beta
+
+- Add `allowNoCommand` option
+
+#### 0.2.4-beta
+
+- Improve typings by supporting destination parameter names in output object (very imperfect)
+
+#### 0.2.1-beta
+
+- Improved typings
+
+#### 0.2.1-beta
+
+- Improved typings
+
 #### 0.2.0-beta
 
 - Add (typed) support for multiple commands per type definition.

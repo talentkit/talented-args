@@ -162,7 +162,7 @@ export class TalentedArgs<
     // Unknown args all go into command, don't keep them
     delete result._unknown;
 
-    if (this.hasHelpFlag(result) || !command) {
+    if (this.hasHelpFlag(result) || (!this.options.allowNoCommand && !command)) {
       // Show help for global application
 
       const commandsHelp = typedKeys(this.options.commands).map(command => {
@@ -196,7 +196,7 @@ export class TalentedArgs<
       ]);
     }
 
-    if (!this.options.commands[command]) {
+    if (command && !this.options.commands[command]) {
       // Invalid command
       throw new InvalidCommandError(command, Object.keys(this.options.commands));
     }

@@ -1,3 +1,4 @@
+import { TalentedArgOptions } from '../src';
 import { createTestArgs } from './test_tools';
 
 describe('talentedArgs', () => {
@@ -58,7 +59,7 @@ describe('talentedArgs', () => {
   });
 
   describe('for an app with commands', () => {
-    const makeArgs = () =>
+    const makeArgs = (optionsPatch?: Partial<TalentedArgOptions<any, any, any, any>>) =>
       createTestArgs({
         commands: {
           foo: {
@@ -85,6 +86,7 @@ describe('talentedArgs', () => {
             command: ['foo', 'bar'],
           },
         ],
+        ...optionsPatch,
       });
 
     it('will print help if command is not specified', () => {
@@ -146,6 +148,17 @@ describe('talentedArgs', () => {
 
         expect(args._out[1]).toMatch('Command: bar');
         expect(args._out[1]).toMatch('A bar command, without details');
+      });
+    });
+
+    it('will allow running without a command', () => {
+      const args = makeArgs({
+        allowNoCommand: true,
+      });
+
+      expect(args.parseOrDie(['/usr/bin/node', './my-app', '--unrelated', 'x'])).toEqual({
+        command: undefined,
+        unrelated: 'x',
       });
     });
   });

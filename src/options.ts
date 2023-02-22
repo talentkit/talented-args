@@ -60,6 +60,11 @@ export interface IOptions<
   commands?: TCommands;
 
   /**
+   * If true, instead of showing the help screen, we will allow the program to run without any command.
+   */
+  allowNoCommand?: boolean;
+
+  /**
    * Path to the file with ASCII art logo of the product, to be displayed to the right of the help screen
    * @type {string}
    */
