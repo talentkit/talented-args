@@ -67,6 +67,7 @@ describe('talentedArgs', () => {
             details: 'This is a description of foo\n\nIt can be multiple lines',
           },
           bar: 'A bar command, without details',
+          baq: 'Bar with a duplicate command',
           baz: 'Something else entirely',
         },
         defs: [
@@ -83,7 +84,14 @@ describe('talentedArgs', () => {
           },
           {
             name: 'fooBarOpt',
+            description: 'Shared fooBarOpt',
             command: ['foo', 'bar'],
+          },
+          {
+            name: 'fooBarOpt',
+            description: 'A separate fooBarOpt',
+            command: 'baq',
+            type: Number,
           },
         ],
         ...optionsPatch,
@@ -119,6 +127,11 @@ describe('talentedArgs', () => {
       expect(args.parseOrDie(['/usr/bin/node', './my-app', 'baz'])).toEqual({
         command: 'baz',
       });
+
+      expect(args.parseOrDie(['/usr/bin/node', './my-app', 'baq', '--fooBarOpt', '123'])).toEqual({
+        command: 'baq',
+        fooBarOpt: 123,
+      });
     });
 
     it('will generate correct base help', () => {
@@ -126,11 +139,12 @@ describe('talentedArgs', () => {
       args.parseOrDie(['/usr/bin/node', './my-app', '-h']);
       expect(args._out[1]).toMatch('A foo command');
       expect(args._out[1]).toMatch('A bar command, without details');
+      expect(args._out[1]).toMatch('Bar with a duplicate command');
       expect(args._out[1]).toMatch('Something else entirely');
     });
 
     describe('will generate correct command-specific help', () => {
-      it('for command with details', () => {
+      it('for "foo", command with details', () => {
         const args = makeArgs();
 
         args.parseOrDie(['/usr/bin/node', './my-app', 'foo', '-h']);
@@ -139,15 +153,39 @@ describe('talentedArgs', () => {
         expect(args._out[1]).toMatch('This is a description of foo');
         expect(args._out[1]).toMatch('It can be multiple lines');
         expect(args._out[1]).not.toMatch('A bar command, without details');
+
+        expect(args._out[1]).toMatch('--unrelated');
+        expect(args._out[1]).toMatch('--fooOpt');
+        expect(args._out[1]).toMatch('--fooBarOpt');
+        expect(args._out[1]).not.toMatch('--barOpt');
+        expect(args._out[1]).not.toMatch('A separate fooBarOpt');
       });
 
-      it('for command without details', () => {
+      it('for "bar", command without details', () => {
         const args = makeArgs();
 
         args.parseOrDie(['/usr/bin/node', './my-app', 'bar', '-h']);
 
         expect(args._out[1]).toMatch('Command: bar');
         expect(args._out[1]).toMatch('A bar command, without details');
+
+        expect(args._out[1]).toMatch('--barOpt');
+        expect(args._out[1]).toMatch('--fooBarOpt');
+        expect(args._out[1]).not.toMatch('--fooOpt');
+        expect(args._out[1]).not.toMatch('A separate fooBarOpt');
+      });
+
+      it('for "baq", command with duplicate option', () => {
+        const args = makeArgs();
+
+        args.parseOrDie(['/usr/bin/node', './my-app', 'baq', '-h']);
+
+        expect(args._out[1]).toMatch('Command: baq');
+
+        expect(args._out[1]).not.toMatch('--fooOpt');
+        expect(args._out[1]).not.toMatch('--barOpt');
+        expect(args._out[1]).toMatch('A separate fooBarOpt');
+        expect(args._out[1]).not.toMatch('Shared fooBarOpt');
       });
     });
 
