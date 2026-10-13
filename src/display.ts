@@ -176,69 +176,87 @@ function section(context: IDisplayContext, title: string, lines: readonly string
 
 // *********************************************************************************************************************
 
-/** Help banner with title, description, version, and an optional logo on the right. */
-export function renderBanner(context: IDisplayContext): string[] {
-  const { appInfo, painter, text, width } = context;
-  const { logo } = appInfo;
+export interface IBannerPart {
+  readonly x: number;
+  readonly text: string;
+  readonly style: 'title' | 'description' | 'version' | 'logo';
+}
 
-  const logoWidth = Math.max(0, ...logo.map(line => text.width(line)));
-  // Hide the logo if it cannot fit beside the banner text.
-  const showLogo = logo.length > 0 && logoWidth <= width;
+export interface IBannerLayout {
+  readonly rows: readonly (readonly IBannerPart[])[];
+  readonly logo: 'beside' | 'above' | 'none';
+  readonly textWidth: number;
+}
+
+/** Arrange the banner shared by help and interactive mode, before applying terminal styles. */
+export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number): IBannerLayout {
+  const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
+  const showLogo = appInfo.logo.length > 0 && logoWidth <= width;
   const sideBySide = showLogo && width - logoWidth - 1 >= BANNER_MIN_TEXT_WIDTH;
   const textWidth = sideBySide ? Math.min(BANNER_TEXT_WIDTH, width - logoWidth - 1) : width;
-
-  interface ICell {
-    readonly raw: string;
-    readonly styled: string;
-  }
-  const cell = (raw: string, paint: (rawText: string) => string): ICell => ({
-    raw,
-    styled: paint(raw),
+  const part = (x: number, content: string, style: IBannerPart['style']): IBannerPart => ({
+    x,
+    text: content,
+    style,
   });
-  const blank: ICell = { raw: '', styled: '' };
-
-  // Leave the title unindented and indent the remaining banner lines.
-  const cells: ICell[] = [
-    blank,
-    ...text.wrap(appInfo.title, textWidth).map(line => cell(line, painter.banner_title)),
+  const rows: IBannerPart[][] = [
+    [],
+    ...text.wrap(appInfo.title, textWidth).map(line => [part(0, line, 'title')]),
   ];
   const bodyWidth = Math.max(10, textWidth - INDENT.length);
   if (appInfo.description) {
-    cells.push(blank);
+    rows.push([]);
     for (const line of text.wrap(appInfo.description, bodyWidth)) {
-      cells.push(
-        line ? { raw: INDENT + line, styled: INDENT + painter.banner_description(line) } : blank
-      );
+      rows.push(line ? [part(INDENT.length, line, 'description')] : []);
     }
   }
   if (appInfo.version) {
-    cells.push(blank, {
-      raw: INDENT + appInfo.version,
-      styled: INDENT + painter.banner_footer(appInfo.version),
-    });
-  }
-
-  if (!showLogo) {
-    return cells.map(({ styled }) => styled);
-  }
-
-  if (!sideBySide) {
-    return [...logo.map(painter.banner_logo), ...cells.map(({ styled }) => styled)];
-  }
-
-  const lines: string[] = [];
-  for (let index = 0; index < Math.max(cells.length, logo.length); index++) {
-    const { raw, styled } = cells[index] ?? blank;
-    const logoLine = logo[index] ?? '';
-    lines.push(
-      logoLine
-        ? styled +
-            ' '.repeat(Math.max(0, textWidth - text.width(raw)) + 1) +
-            painter.banner_logo(logoLine)
-        : styled
+    rows.push(
+      [],
+      ...text.wrap(appInfo.version, bodyWidth).map(line => [part(INDENT.length, line, 'version')])
     );
   }
-  return lines;
+  if (!showLogo) {
+    return { rows, logo: 'none', textWidth };
+  }
+  if (!sideBySide) {
+    return {
+      rows: [...appInfo.logo.map(line => [part(0, line, 'logo')]), ...rows],
+      logo: 'above',
+      textWidth,
+    };
+  }
+  appInfo.logo.forEach((line, index) => {
+    const row = rows[index] ?? [];
+    if (!rows[index]) {
+      rows.push(row);
+    }
+    if (line) {
+      row.push(part(textWidth + 1, line, 'logo'));
+    }
+  });
+  return { rows, logo: 'beside', textWidth };
+}
+
+/** Help banner with title, description, version, and an optional logo on the right. */
+export function renderBanner(context: IDisplayContext): string[] {
+  const { appInfo, painter, text, width } = context;
+  const painters = {
+    title: painter.banner_title,
+    description: painter.banner_description,
+    version: painter.banner_footer,
+    logo: painter.banner_logo,
+  };
+  return layoutBanner(appInfo, text, width).rows.map(row => {
+    let column = 0;
+    return row
+      .map(part => {
+        const padding = ' '.repeat(Math.max(0, part.x - column));
+        column = part.x + text.width(part.text);
+        return padding + painters[part.style](part.text);
+      })
+      .join('');
+  });
 }
 
 /** Render help for the program when `command` is `null`, or for the selected command otherwise. */

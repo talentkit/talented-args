@@ -6,49 +6,61 @@ import { talentedArgs } from '../src';
 
 const program = talentedArgs(
   {
-    name: 'My awesome app with commands',
-    description:
-      'This is just an app to test out some things.\nAlso commands.\n\nNot overly serious TBH.',
-    version: 'v123',
+    name: 'Harbor Backup',
+    description: 'Create snapshots, restore files, and verify your backups.',
+    version: 'v1.0.0',
+    executable: 'harbor',
     // Set LOGO=<name> to load spec/fixtures/logos/<name>.txt and inspect another logo shape.
     logoPath: process.env['LOGO']
       ? libPath.resolve(__dirname, '../spec/fixtures/logos', `${process.env['LOGO']}.txt`)
-      : libPath.resolve(__dirname, 'my_ascii.txt'),
+      : libPath.resolve(__dirname, 'harbor-logo.txt'),
     remember: true,
+    styles: {
+      banner_logo: 'cyan',
+      accent: 'cyan',
+    },
   },
-  ta => {
-    const shared1 = ta.arg(['--shared1'], 'This is a shared option #1');
-    const shared2 = ta.arg(['--shared2'], 'This is a shared option #2');
-    const verbose = ta.flag(['-v', '--verbose'], 'Say more about what is going on');
-
-    return {
-      // Include the selected command token and whether interactive mode was used.
-      meta: ta.meta(),
-      verbose,
-      token: ta.arg(['--token'], 'Secret used to talk to the server').sensitive(),
-      foo: ta.command('foo', 'Do a foolish thing', {
-        shared1,
-        shared2,
-        times: ta.arg(['-t', '--times'], 'How many times to do it', Number).positional().default(1),
-        color: ta.flag(['--color'], 'Do it in color').negatable(),
-      }),
-      bar: ta.command(
-        'bar',
-        {
-          summary: 'Bar me from writing any more apps',
-          details: 'These are bar command details.\n\nJust to be clear. It is a cool command.',
-        },
-        {
-          shared1,
-          foo1: ta.arg(['--foo1'], 'This is option for foo'),
-          bar1: ta.arg(['--bar1'], 'This is option for bar #1').required(),
-          bar2: ta.arg(['--bar2'], 'This is option for bar #2').multiple(),
-          shared2,
-        }
-      ),
-      baz: ta.command('baz', 'Something else entirely, with nothing to fill in'),
-    };
-  }
+  ta => ({
+    // Include the selected command token and whether interactive mode was used.
+    meta: ta.meta(),
+    repository: ta.arg(['-r', '--repository'], 'Snapshot repository').default('./backups'),
+    verbose: ta.flag(['-v', '--verbose'], 'Show each file as it is processed'),
+    backup: ta.command(
+      'backup',
+      {
+        summary: 'Create a snapshot of a directory',
+        details:
+          'Create a snapshot of a directory. Exclude temporary files with --exclude, and use --name to label the snapshot.',
+      },
+      {
+        source: ta
+          .arg(['-s', '--source'], 'Directory to back up')
+          .label('DIRECTORY')
+          .positional()
+          .required(),
+        name: ta.arg(['-n', '--name'], 'Label for this snapshot'),
+        exclude: ta.arg(['-e', '--exclude'], 'Paths or patterns to skip').multiple(),
+        compress: ta.flag(['-c', '--compress'], 'Compress the snapshot').negatable().default(true),
+      }
+    ),
+    restore: ta.command('restore', 'Restore files from a snapshot', {
+      snapshot: ta
+        .arg(['-i', '--snapshot'], 'Snapshot name or ID')
+        .label('SNAPSHOT')
+        .positional()
+        .required(),
+      destination: ta
+        .arg(['-d', '--destination'], 'Restore into this directory')
+        .default('./restored'),
+      overwrite: ta.flag('--overwrite', 'Replace existing files').default(false),
+    }),
+    verify: ta.command('verify', 'Check a snapshot for damaged files', {
+      snapshot: ta.arg(['-i', '--snapshot'], 'Snapshot name or ID').positional().default('latest'),
+    }),
+    list: ta.command('list', 'List recent snapshots', {
+      limit: ta.arg(['-l', '--limit'], 'Number of snapshots to show', Number).default(10),
+    }),
+  })
 );
 
 program

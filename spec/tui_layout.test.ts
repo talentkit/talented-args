@@ -1,7 +1,8 @@
 import { IBuilder, IShape } from '../src/descriptors';
+import { renderBanner } from '../src/display';
 import { IAppInfo } from '../src/options';
 import { bindTokens } from '../src/parse';
-import { PLAIN_ATTR, resolveStyles } from '../src/styling';
+import { PLAIN_ATTR, createStyleSpecPainter, paintNothing, resolveStyles } from '../src/styling';
 import { createTextTools } from '../src/terminal';
 import {
   ASCII_GLYPHS,
@@ -79,7 +80,7 @@ function open(define: (ta: IBuilder) => IShape = defineDemo, appInfo: IAppInfo =
       appInfo,
       scroll,
     });
-  return { model, layout, theme, scroll };
+  return { compiled, model, layout, theme, scroll };
 }
 
 /** Render view nodes as text lines for assertions. */
@@ -102,7 +103,12 @@ function draw(view: ITuiView, width: number, height: number): string[] {
       put(node.x, node.y, node.value.padEnd(node.width, '_'));
     }
   }
-  return rows.map(row => row.join('').trimEnd());
+  return rows.slice(view.bounds.y, view.bounds.y + view.bounds.height).map(row =>
+    row
+      .slice(view.bounds.x, view.bounds.x + view.bounds.width)
+      .join('')
+      .trimEnd()
+  );
 }
 
 function contentWidth(node: IViewNode): number {
@@ -116,11 +122,89 @@ function contentWidth(node: IViewNode): number {
 }
 
 describe('interactive mode layout', () => {
+  it('centers a compact editor and uses additional space as margins', () => {
+    const { layout } = open();
+    const small = layout(140, 50);
+    const large = layout(200, 80);
+    expect(small.bounds.width).toBeLessThan(100);
+    expect(small.bounds.height).toBeLessThan(25);
+    expect(large.bounds).toEqual({
+      ...small.bounds,
+      x: small.bounds.x + 30,
+      y: small.bounds.y + 15,
+    });
+    expect(small.bounds.x).toBe(Math.floor((140 - small.bounds.width) / 2));
+    expect(small.bounds.y).toBe(Math.floor((50 - small.bounds.height) / 2));
+    expect(draw(small, 140, 50)).toEqual(draw(large, 200, 80));
+  });
+
+  it('uses less space for a small form and keeps its size while editing', () => {
+    const { model, layout } = open(ta => ({ port: ta.arg('--port', 'Port to use') }), {
+      title: 'Tool',
+      description: '',
+      version: '',
+      logo: [],
+    });
+    const initial = layout(160, 60);
+    expect(initial.bounds.width).toBeLessThan(60);
+    expect(initial.bounds.height).toBeLessThan(15);
+    const field = model.fields[0];
+    if (!field) throw new Error('Expected a field');
+    model.setText(
+      field,
+      'a long value that scrolls within the input rather than expanding the form'
+    );
+    expect(layout(160, 60).bounds).toEqual(initial.bounds);
+    model.handleKey('TAB', false);
+    expect(layout(160, 60).bounds).toEqual(initial.bounds);
+  });
+
+  it.each([
+    [160, 60],
+    [80, 18],
+    [40, 14],
+    [24, 7],
+  ])('keeps the editor size and position fixed across commands at %ix%i', (width, height) => {
+    const { model, layout } = open(ta => ({
+      common: ta.arg('--common', 'Common option'),
+      small: ta.command('small', 'One option', { one: ta.arg('--one', 'One') }),
+      larger: ta.command('larger', 'Three options', {
+        one: ta.arg('--one', 'One'),
+        two: ta.arg('--two', 'Two'),
+        three: ta
+          .arg(
+            '--a-longer-option-name',
+            'An explanation that wraps onto another line in the help area'
+          )
+          .default('a default that needs more hint space'),
+      }),
+      empty: ta.command('empty', 'No command options'),
+    }));
+    const small = layout(width, height);
+    expect(model.selected).toBe(0);
+    model.handleKey('DOWN', false);
+    const larger = layout(width, height);
+    expect(larger.bounds).toEqual(small.bounds);
+    if (height === 60) {
+      expect(larger.nodes.filter(node => node.kind === 'input')).toHaveLength(4);
+      expect(draw(larger, width, height).join('\n')).toContain('Common options');
+    }
+    for (const key of ['ENTER', 'TAB', 'TAB', 'DOWN', 'HOME', 'END']) {
+      model.handleKey(key, false);
+      expect(layout(width, height).bounds).toEqual(small.bounds);
+    }
+  });
+
   it('draws two panels, a command line and the keys', () => {
     const { layout } = open();
-    expect(draw(layout(80, 20), 80, 20)).toEqual([
-      ' Test app  v1.2.3',
-      ' An app that exists for tests',
+    expect(draw(layout(80, 25), 80, 25)).toEqual([
+      '',
+      'Test app',
+      '',
+      '  An app that exists for tests',
+      '',
+      '  v1.2.3',
+      '',
       '╭─ Commands ───────────╮╭─ serve · Start the backend server ───────────────────╮',
       '│ ▸ serve              ││   --port *   ________________________  number        │',
       '│   restore-db-prepare ││   --host     ________________________  default: loc… │',
@@ -130,9 +214,6 @@ describe('interactive mode layout', () => {
       '│                      ││                                                      │',
       '│                      ││ Common options                                       │',
       '│                      ││   --env      ________________________                │',
-      '│                      ││                                                      │',
-      '│                      ││                                                      │',
-      '│                      ││                                                      │',
       '│                      ││                                                      │',
       '│                      ││                                                      │',
       '╰──────────────────────╯╰──────────────────────────────────────────────────────╯',
@@ -145,25 +226,49 @@ describe('interactive mode layout', () => {
   it('explains the focused option under the options, and keeps room for it while the focus moves', () => {
     const { model, layout } = open();
     model.handleKey('ENTER', false);
-    const port = draw(layout(80, 20), 80, 20);
-    expect(port.slice(10, 16)).toEqual([
+    const port = draw(layout(80, 25), 80, 25);
+    expect(port.slice(15, 18)).toEqual([
       '│                      ││   --env      ________________________                │',
-      '│                      ││                                                      │',
-      '│                      ││                                                      │',
-      '│                      ││                                                      │',
       '│                      ││                                                      │',
       '│                      ││ Port to use                                          │',
     ]);
     model.handleKey('DOWN', false);
-    const host = draw(layout(80, 20), 80, 20);
-    expect(host[15]).toBe(
+    const host = draw(layout(80, 25), 80, 25);
+    expect(host[17]).toBe(
       '│                      ││ Host on which to serve                               │'
     );
-    expect(host.slice(0, 15)).toEqual(
+    expect(host.slice(0, 17)).toEqual(
       port
-        .slice(0, 15)
+        .slice(0, 17)
         .map(line => line.replace('▸ --port', '  --port').replace('  --host', '▸ --host'))
     );
+  });
+
+  it.each([
+    TEST_APP_INFO,
+    { ...TEST_APP_INFO, logo: LOGO },
+    { ...TEST_APP_INFO, logo: ['#'.repeat(70)] },
+    { ...TEST_APP_INFO, title: 'A long application title that wraps beside the logo', logo: LOGO },
+    {
+      ...TEST_APP_INFO,
+      version: 'v2026.10.13+an-extra-long-build-identifier-for-the-release',
+      logo: LOGO,
+    },
+    { ...TEST_APP_INFO, description: '', version: '' },
+  ])('matches the help banner for $title', appInfo => {
+    const { compiled, layout } = open(defineDemo, appInfo);
+    const view = layout(80, 60);
+    const expected = renderBanner({
+      schema: compiled.schema,
+      appInfo,
+      executable: 'app',
+      painter: createStyleSpecPainter(compiled.styles, paintNothing),
+      text,
+      width: view.bounds.width,
+    });
+    const actual = draw(view, 80, 60);
+    expect(actual.slice(0, expected.length)).toEqual(expected.map(line => line.trimEnd()));
+    expect(actual[expected.length]).toBe('');
   });
 
   it('never puts anything outside of the screen, and never lets text outgrow its box', () => {
@@ -280,8 +385,8 @@ describe('interactive mode layout', () => {
   it('gives up the extras as the screen gets shorter', () => {
     const { layout } = open();
     const lines = (height: number) => draw(layout(80, height), 80, height);
-    expect(lines(14).join('\n')).toContain('An app that exists for tests');
-    expect(lines(13).join('\n')).not.toContain('An app that exists for tests');
+    expect(lines(18).join('\n')).toContain('An app that exists for tests');
+    expect(lines(17).join('\n')).not.toContain('An app that exists for tests');
     expect(lines(9).join('\n')).toContain('Esc cancel');
     expect(lines(8).join('\n')).not.toContain('Esc cancel');
     expect(lines(8).join('\n')).toContain('[ Run ]');
@@ -302,12 +407,12 @@ describe('interactive mode layout', () => {
     expect(keys(60)).toBe('   ←→ choose · Ctrl-R run · Ctrl-Y copy · Esc back');
   });
 
-  it('keeps to the room the help screen takes, on a big terminal', () => {
+  it('sizes its width for the fields and caps wide banners', () => {
     const { layout } = open(defineDemo, { ...TEST_APP_INFO, logo: LOGO });
     const lines = draw(layout(200, 30), 200, 30);
-    expect(Math.max(...lines.map(line => line.trimEnd().length))).toBe(80);
+    expect(Math.max(...lines.map(line => line.trimEnd().length))).toBe(85);
     // Position the logo after the text column, matching help.
-    expect(lines[1]?.indexOf('( o.o )')).toBe(1 + 40 + 1 + 1);
+    expect(lines[1]?.indexOf('( o.o )')).toBe(40 + 1 + 1);
 
     // Widen the planned screen to fit the logo beside the title when possible.
     const wide = { ...TEST_APP_INFO, logo: ['#'.repeat(50)] };
@@ -315,12 +420,12 @@ describe('interactive mode layout', () => {
       logo: 'beside',
       width: 1 + 40 + 1 + 50 + 1,
     });
-    expect(planHeader(TEST_APP_INFO, text, 200, 30)).toMatchObject({ logo: 'none', width: 80 });
+    expect(planHeader(TEST_APP_INFO, text, 200, 30)).toMatchObject({ logo: 'none', width: 120 });
     // Beyond the side-by-side width limit, move the logo above the title or omit it.
     const wider = { ...TEST_APP_INFO, logo: ['#'.repeat(100)] };
     expect(planHeader(wider, text, 200, 30)).toMatchObject({ logo: 'above', width: 102 });
     const widest = { ...TEST_APP_INFO, logo: ['#'.repeat(150)] };
-    expect(planHeader(widest, text, 200, 30)).toMatchObject({ logo: 'none', width: 80 });
+    expect(planHeader(widest, text, 200, 30)).toMatchObject({ logo: 'none', width: 120 });
   });
 
   it('says so when the screen is too small for anything', () => {
@@ -342,17 +447,23 @@ describe('interactive mode layout', () => {
     const { layout } = open(defineDemo, { ...TEST_APP_INFO, logo: LOGO });
     const big = draw(layout(100, 30), 100, 30);
     expect(big[1]).toContain('( o.o )');
-    expect(big[1]).toMatch(/^ Test app {2}v1\.2\.3/);
-    expect(big[2]).toMatch(/^ An app that exists for tests/);
+    expect(big[1]).toMatch(/^Test app/);
+    expect(big[3]).toBe('  An app that exists for tests');
+    expect(big[5]).toBe('  v1.2.3');
     // Omit the logo when terminal height leaves insufficient panel space.
     expect(draw(layout(100, 16), 100, 16).join('\n')).not.toContain('( o.o )');
     // Place the logo above the title when it cannot fit beside the text.
-    expect(draw(layout(36, 30), 36, 30).slice(0, 5)).toEqual([
-      '   /\\_/\\',
-      '  ( o.o )',
-      '   > ^ <',
-      ' Test app  v1.2.3',
-      ' An app that exists for tests',
+    expect(draw(layout(36, 30), 36, 30).slice(0, 10)).toEqual([
+      '  /\\_/\\',
+      ' ( o.o )',
+      '  > ^ <',
+      '',
+      'Test app',
+      '',
+      '  An app that exists for tests',
+      '',
+      '  v1.2.3',
+      '',
     ]);
   });
 
@@ -449,12 +560,11 @@ describe('interactive mode layout', () => {
 });
 
 describe('interactive mode theme', () => {
-  it('draws everything user has to read in the default colors of the terminal', () => {
+  it('draws editor controls in the default colors of the terminal', () => {
     const theme = createTheme(resolveStyles({ banner_logo: 'cyanBright' }));
     const readable = [
       theme.text,
       theme.muted,
-      theme.title,
       theme.panelTitle,
       theme.panelTitleActive,
       theme.selected,
@@ -490,11 +600,16 @@ describe('interactive mode theme', () => {
     expect(custom.logo.color).toBe('red');
     expect(custom.title).toMatchObject({ bold: true, italic: true, underline: false });
 
-    // Keep title colors in help, but use default colors in the editor.
+    // The banner keeps the configured help styles in both modes.
     const loud = createTheme(
       resolveStyles({ banner_title: ['bgRedBright', 'whiteBright', 'underline'] })
     );
-    expect(loud.title).toEqual({ ...PLAIN_ATTR, underline: true });
+    expect(loud.title).toEqual({
+      ...PLAIN_ATTR,
+      color: 'brightWhite',
+      bgColor: 'brightRed',
+      underline: true,
+    });
   });
 
   it('works without any colors', () => {

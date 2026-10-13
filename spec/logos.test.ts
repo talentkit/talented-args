@@ -13,7 +13,6 @@ import {
   UNICODE_GLYPHS,
   createTheme,
   layoutTui,
-  planHeader,
   sameTarget,
 } from '../src/tui_layout';
 import { TuiModel } from '../src/tui_model';
@@ -188,17 +187,19 @@ describe.each(LOGO_FILES)('logo %s', file => {
   it.each(SCREEN_SIZES)('fits the interactive mode at %ix%i', (width, height) => {
     const { theme, layout } = openScreen(appInfo);
     const view = layout(width, height);
-    const used = planHeader(appInfo, text, width, height).width;
+    const { bounds } = view;
 
     for (const node of view.nodes) {
-      expect(node.x + node.width).toBeLessThanOrEqual(used);
-      expect(node.y + node.height).toBeLessThanOrEqual(height);
+      expect(node.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(node.y).toBeGreaterThanOrEqual(bounds.y);
+      expect(node.x + node.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+      expect(node.y + node.height).toBeLessThanOrEqual(bounds.y + bounds.height);
       expect(contentWidth(node)).toBeLessThanOrEqual(node.width);
     }
 
     // Render the complete logo or omit it, without overlapping other content.
     const logoNodes = view.nodes.filter(node => node.kind === 'text' && node.attr === theme.logo);
-    expect([0, logo.length]).toContain(logoNodes.length);
+    expect([0, logo.filter(line => line !== '').length]).toContain(logoNodes.length);
     for (const logoNode of logoNodes) {
       for (const other of view.nodes.filter(node => !logoNodes.includes(node))) {
         expect(overlaps(logoNode, other)).toBe(false);

@@ -308,7 +308,11 @@ export class TuiModel {
 
   /** Fields for the selected entry, with command options before unshared common options. */
   get fields(): readonly ITuiField[] {
-    const { entry } = this;
+    return this.fieldsFor(this.entry);
+  }
+
+  /** Fields for an entry, without changing the current selection or its drafts. */
+  fieldsFor(entry: ITuiEntry): readonly ITuiField[] {
     return getOrCreate(this.fieldsByEntry, entry, () => {
       const active = activeScopeOf(this.schema, entry.command);
       const describe = (input: IInputSpec, group: ITuiField['group']): ITuiField => {
@@ -418,9 +422,14 @@ export class TuiModel {
 
   /** Possible help texts for the selected entry, used to reserve a stable help area. */
   get possibleHelp(): string[] {
+    return this.possibleHelpFor(this.entry);
+  }
+
+  /** Help texts to measure when reserving space for an entry. */
+  possibleHelpFor(entry: ITuiEntry): string[] {
     return [
-      this.entry.help,
-      ...this.fields.map(field => field.help),
+      entry.help,
+      ...this.fieldsFor(entry).map(field => field.help),
       ...Object.values(BUTTON_HELP),
     ];
   }

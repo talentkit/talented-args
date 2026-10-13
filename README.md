@@ -15,6 +15,22 @@ npm install talented-args
 - Fully typed
 - One runtime dependency, [terminal-kit](https://github.com/cronvel/terminal-kit), for terminal display
 
+### Demo
+
+![Harbor Backup main help screen, with command listing and common options](docs/images/harbor-help.png)
+
+![Harbor Backup help screen for command "backup", with command-specific options](docs/images/harbor-backup-help.png)
+
+![Harbor Backup interactive editor with backup selected, a source directory, snapshot name, exclusion list, and compression enabled](docs/images/harbor-tui.png)
+
+Source code: [demo/index.ts](demo/index.ts)
+
+To try it out:
+- `npm run demo` - run stock demo, TUI mode
+- `npm run demo -- -h` - show the help screen
+- `npm run demo -- backup --help` - show command-specific help
+- `npm run demo -- backup --source ./projects --name nightly --exclude .git --compress` - run the backup command with options.
+
 ### Example
 
 ```typescript
@@ -436,7 +452,7 @@ const program = talentedArgs(
 
 The style keys are `command_name`, `command_summary`, `banner_title`, `banner_description`, `banner_logo`, `banner_footer`, `section_title`, `option_name`, `option_label`, `accent`, and `error`.
 
-You can use the usual colors, bright versions like `cyanBright`, backgrounds like `bgBlue`, and text effects: `bold`, `dim`, `italic`, `underline`, `inverse`, `hidden`, and `strikethrough`. If an array has several colors, the later ones win. The editor keeps readable text in the terminal's default colors and uses the accent for decoration.
+You can use the usual colors, bright versions like `cyanBright`, backgrounds like `bgBlue`, and text effects: `bold`, `dim`, `italic`, `underline`, `inverse`, `hidden`, and `strikethrough`. If an array has several colors, the later ones win. The editor's controls use the terminal's default colors, with the accent for decoration.
 
 Help uses terminal colors when it can. A non-empty `NO_COLOR` turns them off; otherwise, `FORCE_COLOR` can turn them on. Piped output is normally plain text. The editor still uses its terminal controls regardless of these color settings.
 
@@ -476,6 +492,11 @@ const program = talentedArgs(
 The guide checks that you defined every property, even the optional ones. You can still add more. The type you get back comes from what you actually defined. The guide doesn't decide which values the user has to give: `.required()` does that, and `.default()` fills in a value when they don't.
 
 ### Release log
+
+#### 0.3.1-beta
+
+- TUI is now centered on the screen, and uses the same header as the --help screen.
+- Add demo images to the README.
 
 #### 0.3.0-beta
 

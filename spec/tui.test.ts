@@ -72,28 +72,50 @@ const PLAIN: ICellLook = {
   inverse: false,
 };
 
+/** Footer rows move with the compact editor. Keep assertions relative to its buttons. */
+function footerLine(t: ITestScreen, offset: number): string {
+  const buttons = t.find('[ Run ]');
+  return t.lines()[buttons.y + offset]?.slice(buttons.x - 3) ?? '';
+}
+
+function previewLine(t: ITestScreen): string {
+  return footerLine(t, -1);
+}
+
+function messageLine(t: ITestScreen): string {
+  return footerLine(t, 1);
+}
+
 describe('interactive mode screen', () => {
   describe('drawing', () => {
     it('shows the commands on the left and the options of the selected one on the right', async () => {
       const t = open();
       expect(t.lines()).toEqual([
-        ' Test app  v1.2.3',
-        ' An app that exists for tests',
-        '╭─ Commands ─────╮╭─ serve · Start the backend server ─────────────────────────╮',
-        '│ ▸ serve        ││   --port *                              number             │',
-        '│   migrate      ││   --host                                default: localhost │',
-        '│   clean        ││   --verbose  [ ]                                           │',
-        '│                ││   --color    [ ]                                           │',
-        '│                ││                                                            │',
-        '│                ││ Common options                                             │',
-        '│                ││   --token                                                  │',
-        ...new Array<string>(10).fill(
-          '│                ││                                                            │'
+        '',
+        '',
+        'Test app',
+        '',
+        '  An app that exists for tests',
+        '',
+        '  v1.2.3',
+        '',
+        '╭─ Commands ─────╮╭─ serve · Start the backend server ────────────────────────╮',
+        '│ ▸ serve        ││   --port *                             number             │',
+        '│   migrate      ││   --host                               default: localhost │',
+        '│   clean        ││   --verbose  [ ]                                          │',
+        '│                ││   --color    [ ]                                          │',
+        '│                ││                                                           │',
+        '│                ││ Common options                                            │',
+        '│                ││   --token                                                 │',
+        ...new Array<string>(2).fill(
+          '│                ││                                                           │'
         ),
-        '╰────────────────╯╰────────────────────────────────────────────────────────────╯',
+        '╰────────────────╯╰───────────────────────────────────────────────────────────╯',
         ' $ app serve',
         '   [ Run ]  [ Copy ]  [ Cancel ]',
         '   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel',
+        '',
+        '',
       ]);
     });
 
@@ -140,8 +162,8 @@ describe('interactive mode screen', () => {
 
     it('frames the panel that has the focus in the brand color, and dims the other one', async () => {
       const t = open();
-      const leftFrame = () => t.attrAt(0, 2);
-      const rightFrame = () => t.attrAt(18, 2);
+      const leftFrame = () => t.attrAt(t.find('Commands').x - 3, t.find('Commands').y);
+      const rightFrame = () => t.attrAt(t.find('serve ·').x - 3, t.find('Commands').y);
       const active = { ...PLAIN, color: BRIGHT_CYAN };
       const inactive = { ...PLAIN, dim: true };
 
@@ -187,11 +209,17 @@ describe('interactive mode screen', () => {
       expect(t.find('default: localhost').look).toEqual({ ...PLAIN, dim: true });
     });
 
-    it('shows the title in the style of the help banner, and the rest of the header dimmed', async () => {
+    it('uses help banner styles and places the version below the description', async () => {
       const t = open();
       expect(t.find('Test app').look).toEqual({ ...PLAIN, bold: true, underline: true });
-      expect(t.find('v1.2.3').look).toEqual({ ...PLAIN, dim: true });
-      expect(t.find('An app that exists').look).toEqual({ ...PLAIN, dim: true });
+      const version = t.find('v1.2.3');
+      expect(version).toMatchObject({
+        x: t.find('Test app').x + 2,
+        y: t.find('Test app').y + 4,
+        look: PLAIN,
+      });
+      expect(t.screen.screen.get({ x: version.x, y: version.y })?.attr['italic']).toBe(true);
+      expect(t.find('An app that exists').look).toEqual(PLAIN);
       expect(t.find('↑↓ select').look).toEqual({ ...PLAIN, dim: true });
       expect(t.find('[ Run ]').look).toEqual({ ...PLAIN, bold: true });
       expect(t.find('$ app serve').look).toEqual({ ...PLAIN, dim: true });
@@ -208,8 +236,8 @@ describe('interactive mode screen', () => {
       const face = t.find('( o.o )');
       expect(face.look).toEqual({ ...PLAIN, color: BRIGHT_CYAN });
       // Position the logo immediately after the banner text column, matching help.
-      expect(face.x).toBe(1 + 40 + 1 + 1);
-      expect(t.find('Cat').y).toBe(1);
+      expect(face.x - t.find('Cat').x).toBe(40 + 1 + 1);
+      expect(face.y).toBe(t.find('Cat').y);
     });
 
     it('marks problems with a red sign, and explains them in text that is readable anywhere', async () => {
@@ -234,25 +262,32 @@ describe('interactive mode screen', () => {
 
       await t.press('CTRL_R');
       const message = t.find('Invalid value for "--port"');
-      expect(message).toMatchObject({ x: 3, y: 23, look: explanation });
-      expect(t.lines()[23]?.[1]).toBe('!');
-      expect(t.attrAt(1, 23)).toEqual(sign);
+      expect(message).toMatchObject({
+        x: t.find('[ Run ]').x,
+        y: t.find('[ Run ]').y + 1,
+        look: explanation,
+      });
+      expect(messageLine(t)?.[1]).toBe('!');
+      expect(t.attrAt(t.find('[ Run ]').x - 2, t.find('[ Run ]').y + 1)).toEqual(sign);
 
       // Editing clears problem markers immediately without rebuilding the screen.
       await t.press('BACKSPACE');
-      expect(t.lines()[23]).toBe(
+      expect(messageLine(t)).toBe(
         '   ↑↓ move · Ctrl-U clear · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc back'
       );
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}80 +number/);
-      expect(t.attrAt(1, 23)).toEqual(PLAIN);
-      expect(t.attrAt(3, 23)).toEqual({ ...PLAIN, dim: true });
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}80 +number/);
+      expect(t.attrAt(t.find('[ Run ]').x - 2, t.find('[ Run ]').y + 1)).toEqual(PLAIN);
+      expect(t.attrAt(t.find('[ Run ]').x, t.find('[ Run ]').y + 1)).toEqual({
+        ...PLAIN,
+        dim: true,
+      });
     });
 
-    it('never colors the title, whatever the help screen does with it', async () => {
+    it('uses the configured help title colors in the editor', async () => {
       const t = open({}, defineDemo, {
         styles: { banner_title: ['bgRedBright', 'whiteBright', 'underline'], banner_logo: 'red' },
       });
-      expect(t.find('Test app').look).toEqual({ ...PLAIN, underline: true });
+      expect(t.find('Test app').look).toEqual({ ...PLAIN, color: 15, bgColor: 9, underline: true });
     });
 
     it('keeps the screen in plain ASCII when the terminal may not know better', async () => {
@@ -261,7 +296,9 @@ describe('interactive mode screen', () => {
       await t.type('1');
       // eslint-disable-next-line no-control-regex
       expect(t.lines().join('')).toMatch(/^[\x00-\x7f]*$/);
-      expect(t.lines()[2]).toMatch(/^\+- Commands -+\+\+- serve \| Start the backend server -+\+$/);
+      expect(t.lines()[t.find('Commands').y]).toMatch(
+        /^\+- Commands -+\+\+- serve \| Start the backend server -+\+$/
+      );
       expect(t.find('> --port').x).toBeGreaterThan(0);
 
       expect(supportsUnicode({ LANG: 'en_US.UTF-8' })).toBe(true);
@@ -275,29 +312,29 @@ describe('interactive mode screen', () => {
     it('moves through commands, and shows the options of each', async () => {
       const t = open();
       await t.press('DOWN');
-      expect(t.lines()[2]).toContain('migrate · Run migrations');
-      expect(t.find('--count').y).toBe(3);
-      expect(t.lines()[21]).toBe(' $ app migrate');
+      expect(t.lines()[t.find('migrate ·').y]).toContain('migrate · Run migrations');
+      expect(t.find('--count').y).toBe(t.find('migrate ·').y + 1);
+      expect(previewLine(t)).toBe(' $ app migrate');
 
       await t.press('DOWN', 'DOWN', 'DOWN');
-      expect(t.lines()[2]).toContain('clean · Clean the database');
+      expect(t.lines()[t.find('clean ·').y]).toContain('clean · Clean the database');
       await t.press('UP', 'UP', 'UP', 'UP');
-      expect(t.lines()[2]).toContain('serve · Start the backend server');
+      expect(t.lines()[t.find('serve ·').y]).toContain('serve · Start the backend server');
     });
 
     it('types into the focused field, and updates the command line as it goes', async () => {
       const t = open();
       await t.press('ENTER');
       await t.type('8080');
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}8080 +number/);
-      expect(t.lines()[21]).toBe(' $ app serve --port=8080');
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}8080 +number/);
+      expect(previewLine(t)).toBe(' $ app serve --port=8080');
       // Place the cursor where the next typed character will be inserted.
-      expect(t.cursor()).toEqual({ x: t.find('8080').x + 4, y: 3 });
+      expect(t.cursor()).toEqual({ x: t.find('8080').x + 4, y: t.find('8080').y });
 
       await t.press('DOWN');
       await t.type('my host');
-      expect(t.lines()[21]).toBe(` $ app serve --port=8080 --host='my host'`);
-      expect(t.cursor()).toEqual({ x: t.find('my host').x + 7, y: 4 });
+      expect(previewLine(t)).toBe(` $ app serve --port=8080 --host='my host'`);
+      expect(t.cursor()).toEqual({ x: t.find('my host').x + 7, y: t.find('my host').y });
     });
 
     it('edits text with the usual keys', async () => {
@@ -305,24 +342,24 @@ describe('interactive mode screen', () => {
       await t.press('ENTER');
       await t.type('1234');
       await t.press('BACKSPACE');
-      expect(t.lines()[21]).toBe(' $ app serve --port=123');
+      expect(previewLine(t)).toBe(' $ app serve --port=123');
       await t.press('LEFT', 'LEFT');
       await t.type('9');
-      expect(t.lines()[21]).toBe(' $ app serve --port=1923');
+      expect(previewLine(t)).toBe(' $ app serve --port=1923');
       await t.press('HOME');
       await t.type('7');
       await t.press('DELETE');
-      expect(t.lines()[21]).toBe(' $ app serve --port=7923');
+      expect(previewLine(t)).toBe(' $ app serve --port=7923');
       await t.press('END');
       await t.type('0');
       await t.press('CTRL_A');
       await t.type('5');
       await t.press('CTRL_E');
       await t.type('6');
-      expect(t.lines()[21]).toBe(' $ app serve --port=5792306');
+      expect(previewLine(t)).toBe(' $ app serve --port=5792306');
       await t.press('CTRL_U');
-      expect(t.lines()[21]).toBe(' $ app serve');
-      expect(t.lines()[3]).toMatch(/▸ --port \* +number/);
+      expect(previewLine(t)).toBe(' $ app serve');
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* +number/);
     });
 
     it('keeps what was typed when moving between fields and commands', async () => {
@@ -334,34 +371,34 @@ describe('interactive mode screen', () => {
       await t.press('UP');
       // Start editing at the end of the existing field value.
       await t.type('80');
-      expect(t.lines()[21]).toBe(' $ app serve --port=8080 --host=h');
+      expect(previewLine(t)).toBe(' $ app serve --port=8080 --host=h');
 
       await t.press('SHIFT_TAB', 'DOWN');
-      expect(t.lines()[21]).toBe(' $ app migrate --port=8080');
+      expect(previewLine(t)).toBe(' $ app migrate --port=8080');
       await t.press('UP', 'ENTER');
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}8080/);
-      expect(t.lines()[4]).toMatch(/--host {5}h/);
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}8080/);
+      expect(t.lines()[t.find('--host').y]).toMatch(/--host {5}h/);
     });
 
     it('toggles flags with Space, without typing a space anywhere', async () => {
       const t = open();
       await t.press('ENTER', 'DOWN', 'DOWN', ' ');
-      expect(t.lines()[5]).toMatch(/▸ --verbose {2}\[x\]/);
+      expect(t.lines()[t.find('--verbose').y]).toMatch(/▸ --verbose {2}\[x\]/);
       await t.press('DOWN', ' ', ' ');
-      expect(t.lines()[6]).toMatch(/▸ --color {4}\[-\] no/);
-      expect(t.lines()[21]).toBe(' $ app serve --verbose --no-color');
+      expect(t.lines()[t.find('--color').y]).toMatch(/▸ --color {4}\[-\] no/);
+      expect(previewLine(t)).toBe(' $ app serve --verbose --no-color');
       // Space inserts a character when a text field is focused.
       await t.press('UP', 'UP');
       await t.type('a b');
-      expect(t.lines()[21]).toBe(` $ app serve --host='a b' --verbose --no-color`);
+      expect(previewLine(t)).toBe(` $ app serve --host='a b' --verbose --no-color`);
     });
 
     it('masks what is typed into a sensitive field', async () => {
       const t = open();
       await t.press('ENTER', 'DOWN', 'DOWN', 'DOWN', 'DOWN');
       await t.type('sk_live_123');
-      expect(t.lines()[9]).toMatch(/▸ --token {4}•{11}\s/);
-      expect(t.lines()[21]).toBe(' $ app serve --token=••••••');
+      expect(t.lines()[t.find('--token').y]).toMatch(/▸ --token {4}•{11}\s/);
+      expect(previewLine(t)).toBe(' $ app serve --token=••••••');
       expect(t.lines().join('\n')).not.toContain('sk_live');
       expect(t.stdout.written()).not.toContain('sk_live');
 
@@ -389,11 +426,11 @@ describe('interactive mode screen', () => {
         'UP',
         '7'
       );
-      expect(t.lines()[2]).toContain('migrate · Run migrations');
-      expect(t.lines()[3]).toMatch(/▸ --count {2}427 /);
-      expect(t.lines()[4]).toMatch(/--ids {4}a b /);
-      expect(t.lines()[21]).toBe(' $ app migrate --count=427 --ids=a --ids=b');
-      expect(t.cursor()).toEqual({ x: t.find('427').x + 3, y: 3 });
+      expect(t.lines()[t.find('migrate ·').y]).toContain('migrate · Run migrations');
+      expect(t.lines()[t.find('--count').y]).toMatch(/▸ --count {2}427 /);
+      expect(t.lines()[t.find('--ids').y]).toMatch(/--ids {4}a b /);
+      expect(previewLine(t)).toBe(' $ app migrate --count=427 --ids=a --ids=b');
+      expect(t.cursor()).toEqual({ x: t.find('427').x + 3, y: t.find('427').y });
 
       await t.burst('CTRL_U', '5', 'CTRL_R');
       await expect(t.finished).resolves.toEqual({
@@ -424,8 +461,8 @@ describe('interactive mode screen', () => {
       const t = open();
       await t.press('DOWN', 'ENTER', 'ENTER', 'ENTER', 'ENTER', 'ENTER');
       expect(t.find('[ Run ]').look).toMatchObject({ inverse: true, bold: true });
-      expect(t.lines()[23]).toBe(
-        '   ←→ choose · Enter confirm · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc back'
+      expect(messageLine(t)).toBe(
+        '   ←→ choose · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc back'
       );
       await t.press('ENTER');
       await expect(t.finished).resolves.toEqual({ kind: 'run', command: 'migrate', tokens: [] });
@@ -434,17 +471,17 @@ describe('interactive mode screen', () => {
     it('does not run while something is wrong, and points at it', async () => {
       const t = open();
       await t.press('TAB', 'TAB', 'ENTER');
-      expect(t.lines()[23]).toBe(' ! Missing required option "--port"');
-      expect(t.lines()[3]).toMatch(/▸ --port \* +! required/);
-      expect(t.cursor()).toEqual({ x: t.find('[ ]').x, y: 3 });
+      expect(messageLine(t)).toBe(' ! Missing required option "--port"');
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* +! required/);
+      expect(t.cursor()).toEqual({ x: t.find('[ ]').x, y: t.find('--port').y });
       // Show the focused option's description at the bottom of its panel.
-      expect(t.find('Port to use')).toMatchObject({ y: 19, look: PLAIN });
+      expect(t.find('Port to use')).toMatchObject({ y: t.find('[ Run ]').y - 3, look: PLAIN });
 
       await t.type('80');
-      expect(t.lines()[23]).toBe(
+      expect(messageLine(t)).toBe(
         '   ↑↓ move · Ctrl-U clear · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc back'
       );
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}80 +number/);
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}80 +number/);
       await t.press('CTRL_R');
       await expect(t.finished).resolves.toEqual({
         kind: 'run',
@@ -463,19 +500,22 @@ describe('interactive mode screen', () => {
       await t.resize(120, 40);
       expect(t.lines()).toHaveLength(40);
       // Extra terminal height must not expand the editor beyond its planned width.
-      expect(t.lines()[2]).toHaveLength(80);
-      expect(t.lines()[36]).toMatch(/^╰─+╯╰─+╯$/);
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}8080/);
-      expect(t.cursor()).toEqual({ x: t.find('8080').x + 4, y: 3 });
+      const frameLine = t.lines()[t.find('Commands').y] ?? '';
+      expect(frameLine.indexOf('╭')).toBeGreaterThan(0);
+      expect(frameLine.trim()).toHaveLength(79);
+      expect(t.find('[ Run ]').y).toBeLessThan(36);
+      expect(t.lines()[t.find('[ Run ]').y - 2]?.trim()).toMatch(/^╰─+╯╰─+╯$/);
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}8080/);
+      expect(t.cursor()).toEqual({ x: t.find('8080').x + 4, y: t.find('8080').y });
 
       await t.resize(40, 12);
-      expect(t.lines()[1]).toMatch(/^╭─ serve · Start the backend server ─+╮$/);
-      expect(t.lines()[2]).toMatch(/^│ ▸ --port \* {3}8080 +│$/);
+      expect(t.lines()[t.find('serve ·').y]).toMatch(/^╭─ serve · Start the backend server ─+╮$/);
+      expect(t.lines()[t.find('--port').y]).toMatch(/^│ ▸ --port \* {3}8080 +│$/);
       await t.type('1');
       expect(t.lines().join('\n')).toContain('$ app serve --port=80801');
 
       await t.resize(80, 24);
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}80801/);
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}80801/);
     });
 
     it('survives a screen that is too small, and comes back from it', async () => {
@@ -487,8 +527,8 @@ describe('interactive mode screen', () => {
       // Navigation keys still work when the screen is too small to show controls.
       await t.press('DOWN');
       await t.resize(80, 24);
-      expect(t.lines()[4]).toMatch(/▸ --host/);
-      expect(t.lines()[21]).toBe(' $ app serve --port=1');
+      expect(t.lines()[t.find('--host').y]).toMatch(/▸ --host/);
+      expect(previewLine(t)).toBe(' $ app serve --port=1');
 
       await t.resize(30, 5);
       // Escape returns to the command list, which is hidden at this terminal size.
@@ -507,15 +547,15 @@ describe('interactive mode screen', () => {
         }
         return shape;
       });
-      expect(t.lines()[1]).toMatch(/^╭─ Commands ─+╮/);
-      expect(t.lines()[8]).toMatch(/^╰─+↓─╯/);
+      expect(t.lines()[t.find('Commands').y]?.trim()).toMatch(/^╭─ Commands ─+╮/);
+      expect(t.lines()[8]?.trim()).toMatch(/^╰─+↓─╯/);
       await t.burst(...new Array<string>(12).fill('DOWN'));
       expect(t.find('▸ command-13').look).toMatchObject({ inverse: true });
-      expect(t.lines()[1]).toMatch(/↑─╮/);
-      expect(t.lines()[1]).toContain('command-13 · Command 13');
+      expect(t.lines()[t.find('Commands').y]).toMatch(/↑─╮/);
+      expect(t.lines()[t.find('Commands').y]).toContain('command-13 · Command 13');
       await t.press('END');
       expect(t.find('▸ command-20').y).toBe(7);
-      expect(t.lines()[8]).toMatch(/^╰─+╯╰/);
+      expect(t.lines()[8]?.trim()).toMatch(/^╰─+╯╰/);
     });
   });
 
@@ -585,17 +625,19 @@ describe('interactive mode screen', () => {
       const t = open();
       await t.press('DOWN', 'ENTER');
       await t.type('3');
-      expect(t.lines()[23]).toBe(
+      expect(messageLine(t)).toBe(
         '   ↑↓ move · Ctrl-U clear · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc back'
       );
 
       await t.press('ESCAPE');
       // Returning to command selection preserves the entered field value.
       expect(t.find('▸ migrate').look).toMatchObject({ inverse: true, bold: true });
-      expect(t.attrAt(0, 2)).toMatchObject({ color: BRIGHT_CYAN });
-      expect(t.lines()[3]).toMatch(/--count {2}3 /);
-      expect(t.lines()[21]).toBe(' $ app migrate --count=3');
-      expect(t.lines()[23]).toBe(
+      expect(t.attrAt(t.find('Commands').x - 3, t.find('Commands').y)).toMatchObject({
+        color: BRIGHT_CYAN,
+      });
+      expect(t.lines()[t.find('--count').y]).toMatch(/--count {2}3 /);
+      expect(previewLine(t)).toBe(' $ app migrate --count=3');
+      expect(messageLine(t)).toBe(
         '   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel'
       );
       // Hide the cursor when no text field is available.
@@ -632,7 +674,9 @@ describe('interactive mode screen', () => {
       await t.type('3');
       await t.press('TAB', 'RIGHT');
       expect(t.find('[ Copy ]').look).toMatchObject({ inverse: true, bold: true });
-      expect(t.find('Copy the command line, then leave without running it').y).toBe(19);
+      expect(t.find('Copy the command line, then leave without running it').y).toBe(
+        t.find('[ Run ]').y - 3
+      );
       await t.press('ENTER');
       await expect(t.finished).resolves.toEqual({
         kind: 'copy',
@@ -722,11 +766,11 @@ describe('interactive mode screen', () => {
   describe('starting from a command line', () => {
     it('opens on the options of the given command, with everything filled in', async () => {
       const t = open({ tokens: ['serve', '--port', '80', '--host', '', '-v', '--interactive'] });
-      expect(t.lines()[3]).toMatch(/▸ --port \* {3}80 /);
-      expect(t.lines()[4]).toMatch(/--host {5}"" /);
-      expect(t.lines()[5]).toMatch(/--verbose {2}\[x\]/);
-      expect(t.lines()[21]).toBe(` $ app serve --port=80 --host='' --verbose`);
-      expect(t.cursor()).toEqual({ x: t.find('80 ').x + 2, y: 3 });
+      expect(t.lines()[t.find('--port').y]).toMatch(/▸ --port \* {3}80 /);
+      expect(t.lines()[t.find('--host').y]).toMatch(/--host {5}"" /);
+      expect(t.lines()[t.find('--verbose').y]).toMatch(/--verbose {2}\[x\]/);
+      expect(previewLine(t)).toBe(` $ app serve --port=80 --host='' --verbose`);
+      expect(t.cursor()).toEqual({ x: t.find('80 ').x + 2, y: t.find('80 ').y });
       await t.press('CTRL_R');
       await expect(t.finished).resolves.toEqual({
         kind: 'run',
@@ -740,12 +784,12 @@ describe('interactive mode screen', () => {
         level: ta.arg(['--level'], 'How hard to try', Number).default(3),
         fast: ta.flag(['--fast'], 'Skip the slow parts'),
       }));
-      expect(t.lines()[2]).toMatch(/^╭─ Options ─+╮$/);
-      expect(t.lines()[3]).toMatch(/^│ ▸ --level {2} +number · default: 3 +│$/);
-      expect(t.lines().join('\n')).not.toContain('Commands');
-      expect(t.lines()[23]).toBe(
-        '   ↑↓ move · Ctrl-U clear · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel'
+      expect(t.lines()[t.find('Options').y]?.trim()).toMatch(/^╭─ Options ─+╮$/);
+      expect(t.lines()[t.find('--level').y]?.trim()).toMatch(
+        /^│ ▸ --level {2} +number · default: 3 +│$/
       );
+      expect(t.lines().join('\n')).not.toContain('Commands');
+      expect(messageLine(t)).toBe('   ↑↓ move · Ctrl-U clear · Ctrl-R run · Ctrl-Y copy · Esc…');
       await t.type('5');
       await t.press('DOWN', ' ', 'CTRL_R');
       await expect(t.finished).resolves.toEqual({
@@ -766,7 +810,7 @@ describe('interactive mode screen', () => {
         },
       });
       expect(t.lines().join('\n')).toContain('Filled in from the last run');
-      expect(t.lines()[21]).toBe(' $ app migrate --count=5 --token=••••••');
+      expect(previewLine(t)).toBe(' $ app migrate --count=5 --token=••••••');
       // After navigation, resume the explanation for the focused control.
       await t.press('TAB');
       expect(t.lines().join('\n')).not.toContain('Filled in from the last run');

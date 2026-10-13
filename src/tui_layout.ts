@@ -1,4 +1,4 @@
-import { BANNER_TEXT_WIDTH, FALLBACK_WIDTH } from './display';
+import { BANNER_TEXT_WIDTH, FALLBACK_WIDTH, IBannerLayout, layoutBanner } from './display';
 import { IAppInfo } from './options';
 import { IResolvedStyles, ITextAttr, PLAIN_ATTR } from './styling';
 import { ITextTools, padEnd } from './tools';
@@ -11,8 +11,8 @@ import { ITuiButton, ITuiField, TUI_BUTTONS, TuiModel } from './tui_model';
 
 /**
  * Text attributes for the interactive editor.
- * Use the terminal's default colors for readable text, distinguishing states with weight and inversion.
- * Reserve the accent color for decoration because its contrast depends on the user's terminal theme.
+ * Use the terminal's default colors for editor controls, distinguishing states with weight and inversion.
+ * The banner uses the same configured styles as help.
  */
 export interface ITuiTheme {
   readonly text: ITextAttr;
@@ -20,6 +20,8 @@ export interface ITuiTheme {
 
   /** Application title attributes. */
   readonly title: ITextAttr;
+  readonly description: ITextAttr;
+  readonly version: ITextAttr;
 
   readonly logo: ITextAttr;
   readonly frame: ITextAttr;
@@ -51,8 +53,9 @@ export function createTheme(styles: IResolvedStyles): ITuiTheme {
   return {
     text: PLAIN_ATTR,
     muted: { ...PLAIN_ATTR, dim: true },
-    // Keep title emphasis from help while using the terminal's default foreground and background.
-    title: { ...styles.banner_title, color: 'default', bgColor: 'default' },
+    title: styles.banner_title,
+    description: styles.banner_description,
+    version: styles.banner_footer,
     logo: styles.banner_logo,
     frame: { ...PLAIN_ATTR, dim: true },
     frameActive: accented,
@@ -175,6 +178,9 @@ export type IViewNode = ITextNode | IButtonNode | IInputNode;
 
 export interface ITuiView {
   readonly nodes: readonly IViewNode[];
+
+  /** Editor rectangle within the terminal, including its banner and footer. */
+  readonly bounds: IRect;
 
   /** Focused widget target, or `null` when the screen is too small to render controls. */
   readonly focus: IFocusTarget | null;
@@ -407,15 +413,7 @@ type IFieldRow =
   | { readonly kind: 'heading'; readonly title: string }
   | { readonly kind: 'blank' };
 
-function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, rect: IRect) {
-  const { theme, glyphs, text, scroll } = context;
-  const active = model.region === 'fields';
-  const { entry, fields } = model;
-  const innerHeight = rect.height - 2;
-  const innerWidth = rect.width - 2;
-  const innerX = rect.x + 1;
-  const nameX = innerX + 1;
-
+function fieldRows(fields: readonly ITuiField[]): IFieldRow[] {
   const rows: IFieldRow[] = [];
   const hasBothGroups =
     fields.some(field => field.group === 'command') &&
@@ -426,14 +424,80 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
     }
     rows.push({ kind: 'field', field, index });
   });
+  return rows;
+}
+
+function helpHeightFor(help: readonly string[], text: ITextTools, width: number): number {
+  return Math.min(
+    MAX_HELP_LINES,
+    Math.max(0, ...help.map(content => (content ? text.wrap(content, width).length : 0)))
+  );
+}
+
+function commandPanelWidth(model: TuiModel, text: ITextTools, width: number): number {
+  const widestLabel = Math.max(...model.entries.map(entry => text.width(entry.label)));
+  return Math.min(Math.max(widestLabel + 6, 18), Math.floor(width * 0.4), 34);
+}
+
+/** Measure every entry so changing commands or typing does not resize the editor. */
+function preferredWidth(model: TuiModel, appInfo: IAppInfo, text: ITextTools): number {
+  const fieldsWidth = Math.max(
+    ...model.entries.map(entry => {
+      const fields = model.fieldsFor(entry);
+      const nameWidth = Math.max(
+        0,
+        ...fields.map(field => text.width(field.name) + (field.required ? 2 : 0))
+      );
+      const hintWidth = Math.min(
+        MAX_HINT_WIDTH,
+        Math.max(0, ...fields.map(field => text.width(field.hint)))
+      );
+      const valueWidth = fields.some(field => field.kind === 'text')
+        ? COMFORTABLE_INPUT_WIDTH
+        : Math.max(0, ...fields.map(field => text.width(checkbox(field, null))));
+      return fields.length ? nameWidth + valueWidth + hintWidth + 10 : 36;
+    })
+  );
+  const commandsWidth =
+    model.entries.length > 1 ? commandPanelWidth(model, text, MAX_SCREEN_WIDTH) : 0;
+  const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
+  const textWidth = Math.min(
+    appInfo.logo.length ? BANNER_TEXT_WIDTH : 60,
+    Math.max(
+      text.width(appInfo.title),
+      text.width(appInfo.description) + 2,
+      text.width(appInfo.version) + 2
+    )
+  );
+  const bannerWidth =
+    appInfo.logo.length && logoWidth <= MAX_SCREEN_WIDTH
+      ? Math.max(textWidth + 1 + logoWidth, logoWidth)
+      : textWidth;
+  return Math.min(
+    MAX_SCREEN_WIDTH,
+    Math.max(
+      model.entries.length > 1 ? TWO_PANEL_MIN_WIDTH : 34,
+      fieldsWidth + commandsWidth,
+      bannerWidth
+    )
+  );
+}
+
+function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, rect: IRect) {
+  const { theme, glyphs, text, scroll } = context;
+  const active = model.region === 'fields';
+  const { entry, fields } = model;
+  const innerHeight = rect.height - 2;
+  const innerWidth = rect.width - 2;
+  const innerX = rect.x + 1;
+  const nameX = innerX + 1;
+
+  const rows = fieldRows(fields);
 
   // Reserve help space for the longest explanation available for this command,
   // so moving focus does not shift the field rows.
   const helpWidth = innerWidth - 2;
-  const helpHeight = Math.min(
-    MAX_HELP_LINES,
-    Math.max(0, ...model.possibleHelp.map(help => (help ? text.wrap(help, helpWidth).length : 0)))
-  );
+  const helpHeight = helpHeightFor(model.possibleHelp, text, helpWidth);
   const withHelp =
     helpHeight > 0 &&
     innerHeight - helpHeight - 1 >= Math.min(Math.max(rows.length, 1), MIN_LIST_ROWS);
@@ -654,158 +718,140 @@ export function messageOf(
   return { text: hintLine(model, glyphs, text, width), attr: theme.muted, isProblem: false };
 }
 
-
 /** Panel rows reserved before allocating space to the logo, including panel borders. */
 const MIN_PANEL_ROWS = 12;
 
-/** Minimum banner text width beside a logo, matching help layout. */
-const MIN_BANNER_TEXT_WIDTH = 28;
+/** Panel rows retained before collapsing a banner without a logo. */
+const MIN_COMPACT_PANEL_ROWS = 8;
 
-/** Maximum editor width when a logo expands the usual 80-column layout. */
+/** Maximum editor width, even when the terminal has room for more. */
 const MAX_SCREEN_WIDTH = 120;
 
-export interface IHeaderPlan {
-  /** Logo placement relative to the title: beside it, above it, or hidden. */
-  readonly logo: 'beside' | 'above' | 'none';
-
+export interface IHeaderPlan extends IBannerLayout {
   /** Editor width. Additional terminal columns remain unused. */
   readonly width: number;
-
-  /** Title and description column width. */
-  readonly textWidth: number;
-
-  /** Number of visible description lines. */
-  readonly descriptionRows: number;
 }
-
-/** Description line allowance beside a logo, expanded when the logo already requires more rows. */
-const MAX_DESCRIPTION_ROWS = 3;
 
 function footerHeightFor(height: number): number {
   // Reserve rows for the command preview and buttons, plus a message row when height permits.
   return 2 + (height >= 9 ? 1 : 0);
 }
 
-/** Choose logo placement, editor width, and banner text dimensions for the available terminal size. */
+/** Choose the shared banner layout while reserving space for editor controls. */
 export function planHeader(
   appInfo: IAppInfo,
   text: ITextTools,
   width: number,
-  height: number
+  height: number,
+  panelRows = MIN_PANEL_ROWS
 ): IHeaderPlan {
-  const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
-  const logoHeight = appInfo.logo.length;
-  const panelsFit = (headerHeight: number) =>
-    height - headerHeight - footerHeightFor(height) >= MIN_PANEL_ROWS;
-  const descriptionLines = (textWidth: number) =>
-    appInfo.description ? text.wrap(appInfo.description, textWidth).length : 0;
+  const info = { ...appInfo, title: appInfo.title || 'Options' };
+  const logoWidth = Math.max(0, ...info.logo.map(line => text.width(line)));
+  const footerHeight = footerHeightFor(height);
+  const withGap = (banner: IBannerLayout): IBannerLayout => ({
+    ...banner,
+    rows: [...banner.rows, []],
+  });
 
-  if (logoHeight) {
-    // Width includes outer margins, the text column, a gap, and the logo.
+  if (info.logo.length) {
     const besideWidth = Math.min(
       width,
       MAX_SCREEN_WIDTH,
       Math.max(FALLBACK_WIDTH, 1 + BANNER_TEXT_WIDTH + 1 + logoWidth + 1)
     );
-    const textWidth = Math.min(BANNER_TEXT_WIDTH, besideWidth - logoWidth - 3);
-    // Place the title on the second row with description lines below, matching help.
-    const descriptionRows = Math.min(
-      descriptionLines(textWidth),
-      Math.max(logoHeight - 2, MAX_DESCRIPTION_ROWS)
-    );
+    const beside = withGap(layoutBanner(info, text, besideWidth));
     if (
-      textWidth >= MIN_BANNER_TEXT_WIDTH &&
-      panelsFit(Math.max(logoHeight, 2 + descriptionRows))
+      beside.logo === 'beside' &&
+      height - beside.rows.length - footerHeight >= Math.min(panelRows, MIN_PANEL_ROWS)
     ) {
-      return { logo: 'beside', width: besideWidth, textWidth, descriptionRows };
+      return { ...beside, width: besideWidth };
     }
 
-    // Place the logo between outer margins with the title below it.
-    const aboveWidth = Math.max(FALLBACK_WIDTH, logoWidth + 2);
-    if (aboveWidth <= MAX_SCREEN_WIDTH && width >= logoWidth + 2 && panelsFit(logoHeight + 1)) {
-      const screenWidth = Math.min(width, aboveWidth);
-      return {
-        logo: 'above',
-        width: screenWidth,
-        textWidth: screenWidth - 2,
-        descriptionRows: descriptionLines(screenWidth - 2) > 0 && panelsFit(logoHeight + 2) ? 1 : 0,
-      };
+    const aboveWidth = Math.min(width, Math.max(FALLBACK_WIDTH, logoWidth + 2));
+    const above = withGap(layoutBanner(info, text, aboveWidth));
+    if (
+      aboveWidth <= MAX_SCREEN_WIDTH &&
+      above.logo === 'above' &&
+      height - above.rows.length - footerHeight >= Math.min(panelRows, MIN_PANEL_ROWS)
+    ) {
+      return { ...above, width: aboveWidth };
     }
   }
 
-  const screenWidth = Math.min(width, FALLBACK_WIDTH);
-  return {
-    logo: 'none',
-    width: screenWidth,
-    textWidth: screenWidth - 2,
-    descriptionRows: appInfo.description && height >= 14 ? 1 : 0,
-  };
+  const screenWidth = Math.min(width, MAX_SCREEN_WIDTH);
+  const banner = withGap(layoutBanner({ ...info, logo: [] }, text, screenWidth));
+  const available = Math.max(
+    1,
+    height - footerHeight - Math.min(panelRows, MIN_COMPACT_PANEL_ROWS)
+  );
+  if (banner.rows.length <= available) {
+    return { ...banner, width: screenWidth };
+  }
+
+  // On short terminals, keep a compact title and version above the scrollable controls.
+  const rows: IBannerLayout['rows'][number][] = [
+    [{ x: 0, text: text.truncate(info.title, screenWidth), style: 'title' }],
+  ];
+  if (info.version && available >= 2) {
+    rows.push([
+      { x: 2, text: text.truncate(info.version, Math.max(1, screenWidth - 2)), style: 'version' },
+    ]);
+  }
+  return { rows, logo: 'none', textWidth: screenWidth, width: screenWidth };
 }
 
 export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
-  const { height, theme, glyphs, text, appInfo } = context;
-  const plan = planHeader(appInfo, text, context.width, height);
-  const { width } = plan;
+  const { theme, glyphs, text, appInfo } = context;
+  const width = Math.min(context.width, preferredWidth(model, appInfo, text));
   const canvas = new Canvas(context);
 
-  if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+  if (width < MIN_WIDTH || context.height < MIN_HEIGHT) {
     text
       .wrap(
         'The terminal is too small. Make it bigger, or press Ctrl-C to leave.',
         Math.max(1, width)
       )
-      .slice(0, height)
+      .slice(0, context.height)
       .forEach((line, index) => canvas.text(0, index, width, line, theme.text));
-    return { nodes: canvas.nodes, focus: null };
+    return {
+      nodes: canvas.nodes,
+      bounds: { x: 0, y: 0, width, height: context.height },
+      focus: null,
+    };
   }
 
-  const footerHeight = footerHeightFor(height);
+  const hasCommands = model.entries.length > 1;
+  const sideBySide = hasCommands && width >= TWO_PANEL_MIN_WIDTH;
+  const leftWidth = sideBySide ? commandPanelWidth(model, text, width) : 0;
+  const fieldsHeight = Math.max(
+    ...model.entries.map(entry => {
+      const helpHeight = helpHeightFor(model.possibleHelpFor(entry), text, width - leftWidth - 4);
+      return (
+        Math.max(1, fieldRows(model.fieldsFor(entry)).length) +
+        (helpHeight ? helpHeight + 1 : 0) +
+        2
+      );
+    })
+  );
+  const commandsHeight = hasCommands ? model.entries.length + 2 : 0;
+  const panelHeight = Math.max(fieldsHeight, commandsHeight);
+  const plan = planHeader(appInfo, text, width, context.height, panelHeight);
+  const footerHeight = footerHeightFor(context.height);
+  const height = Math.min(context.height, plan.rows.length + panelHeight + footerHeight);
+  const bounds = {
+    x: Math.floor((context.width - width) / 2),
+    y: Math.floor((context.height - height) / 2),
+    width,
+    height,
+  };
   const showMessage = footerHeight > 2;
 
-  // Lay out the logo, title, and description using the header plan.
-  const { logo } = appInfo;
-  const { textWidth, descriptionRows } = plan;
-  const logoWidth = Math.max(0, ...logo.map(line => text.width(line)));
-  const textX = 1;
-  let titleY = 0;
-  let headerHeight = 1 + descriptionRows;
-  if (plan.logo === 'beside') {
-    // Place the logo beside a separate text column, matching the help banner.
-    logo.forEach((line, index) =>
-      canvas.text(textX + textWidth + 1, index, logoWidth, line, theme.logo)
-    );
-    titleY = 1;
-    headerHeight = Math.max(logo.length, 2 + descriptionRows);
-  } else if (plan.logo === 'above') {
-    logo.forEach((line, index) => canvas.text(textX, index, logoWidth, line, theme.logo));
-    titleY = logo.length;
-    headerHeight = logo.length + 1 + descriptionRows;
-  }
-
-  const title = text.truncate(appInfo.title || 'Options', textWidth);
-  canvas.text(textX, titleY, text.width(title), title, theme.title);
-  const versionX = textX + text.width(title) + 2;
-  if (appInfo.version && textX + textWidth - versionX >= text.width(appInfo.version)) {
-    canvas.text(versionX, titleY, text.width(appInfo.version), appInfo.version, theme.muted);
-  }
-  const description = text.wrap(appInfo.description, textWidth);
-  if (description.length > descriptionRows && descriptionRows > 0) {
-    // Truncate overflowing header text with an ellipsis.
-    description.splice(
-      descriptionRows - 1,
-      Infinity,
-      text.truncate(
-        description
-          .slice(descriptionRows - 1)
-          .filter(Boolean)
-          .join(' '),
-        textWidth
-      )
-    );
-  }
-  description
-    .slice(0, descriptionRows)
-    .forEach((line, index) => canvas.text(textX, titleY + 1 + index, textWidth, line, theme.muted));
+  const headerHeight = plan.rows.length;
+  plan.rows.forEach((row, y) => {
+    for (const part of row) {
+      canvas.text(part.x, y, text.width(part.text), part.text, theme[part.style]);
+    }
+  });
 
   // Panels
   const body: IRect = {
@@ -814,10 +860,7 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
     width,
     height: height - headerHeight - footerHeight,
   };
-  const hasCommands = model.entries.length > 1;
-  if (hasCommands && width >= TWO_PANEL_MIN_WIDTH) {
-    const widestLabel = Math.max(...model.entries.map(entry => text.width(entry.label)));
-    const leftWidth = Math.min(Math.max(widestLabel + 6, 18), Math.floor(width * 0.4), 34);
+  if (sideBySide) {
     layoutCommands(canvas, model, context, { ...body, width: leftWidth });
     layoutFields(canvas, model, context, {
       ...body,
@@ -870,5 +913,9 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
     canvas.text(3, y, width - 4, message.text, message.attr, 'message');
   }
 
-  return { nodes: canvas.nodes, focus: focusOf(model) };
+  return {
+    nodes: canvas.nodes.map(node => ({ ...node, x: node.x + bounds.x, y: node.y + bounds.y })),
+    bounds,
+    focus: focusOf(model),
+  };
 }

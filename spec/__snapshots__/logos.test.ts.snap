@@ -12,71 +12,71 @@ Logo test                                ░░▓▓▓▓▓▓▓▓░░░
   v1                                     ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
                                          ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
 --- 80x24
-                                          ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Logo test  v1                            ░░▓▓▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓▓▓░░░░
- Checks that a logo of this shape fits    ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
- wherever it is shown                     ░░▓▓██▀▀██▓▓░░▓▓██▄▄██▓▓░░░░
-                                          ░░▓▓██▄▄██▓▓░░▓▓██▀▀██▓▓░░░░
-                                          ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
-                                          ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
-                                          ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                         ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+Logo test                                ░░▓▓▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓▓▓░░░░
+                                         ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
+  Checks that a logo of this shape fits  ░░▓▓██▀▀██▓▓░░▓▓██▄▄██▓▓░░░░
+  wherever it is shown                   ░░▓▓██▄▄██▓▓░░▓▓██▀▀██▓▓░░░░
+                                         ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
+  v1                                     ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
+                                         ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
 --- 120x40
-                                          ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Logo test  v1                            ░░▓▓▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓▓▓░░░░
- Checks that a logo of this shape fits    ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
- wherever it is shown                     ░░▓▓██▀▀██▓▓░░▓▓██▄▄██▓▓░░░░
-                                          ░░▓▓██▄▄██▓▓░░▓▓██▀▀██▓▓░░░░
-                                          ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
-                                          ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
-                                          ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                             ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                    Logo test                                ░░▓▓▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓▓▓░░░░
+                                                             ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
+                      Checks that a logo of this shape fits  ░░▓▓██▀▀██▓▓░░▓▓██▄▄██▓▓░░░░
+                      wherever it is shown                   ░░▓▓██▄▄██▓▓░░▓▓██▀▀██▓▓░░░░
+                                                             ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
+                      v1                                     ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
+                                                             ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -91,71 +91,71 @@ Logo test                                ║ 才能引数 ║
 
   v1
 --- 80x24
-                                          ╔══════════╗
- Logo test  v1                            ║ 才能引数 ║
- Checks that a logo of this shape fits    ║ ＡＲＧＳ ║
- wherever it is shown                     ╚══════════╝
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                         ╔══════════╗
+Logo test                                ║ 才能引数 ║
+                                         ║ ＡＲＧＳ ║
+  Checks that a logo of this shape fits  ╚══════════╝
+  wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                          ╔══════════╗
- Logo test  v1                            ║ 才能引数 ║
- Checks that a logo of this shape fits    ║ ＡＲＧＳ ║
- wherever it is shown                     ╚══════════╝
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                             ╔══════════╗
+                    Logo test                                ║ 才能引数 ║
+                                                             ║ ＡＲＧＳ ║
+                      Checks that a logo of this shape fits  ╚══════════╝
+                      wherever it is shown
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -170,71 +170,71 @@ Logo test                                █▀▄ █▄█ █▄█
 
   v1
 --- 80x24
-                                          █▀█ █▀▀ █▄▄
- Logo test  v1                            █▀▄ █▄█ █▄█
- Checks that a logo of this shape fits    red green blue
- wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                         █▀█ █▀▀ █▄▄
+Logo test                                █▀▄ █▄█ █▄█
+                                         red green blue
+  Checks that a logo of this shape fits
+  wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                          █▀█ █▀▀ █▄▄
- Logo test  v1                            █▀▄ █▄█ █▄█
- Checks that a logo of this shape fits    red green blue
- wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                             █▀█ █▀▀ █▄▄
+                    Logo test                                █▀▄ █▄█ █▄█
+                                                             red green blue
+                      Checks that a logo of this shape fits
+                      wherever it is shown
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -249,71 +249,71 @@ Logo test
 
   v1
 --- 80x24
-                                          <*>
- Logo test  v1
- Checks that a logo of this shape fits
- wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                         <*>
+Logo test
+
+  Checks that a logo of this shape fits
+  wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                          <*>
- Logo test  v1
- Checks that a logo of this shape fits
- wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                             <*>
+                    Logo test
+
+                      Checks that a logo of this shape fits
+                      wherever it is shown
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -327,71 +327,71 @@ Logo test
 
   v1
 --- 80x24
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+
+
+Logo test
+
+  Checks that a logo of this shape fits wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
+
+                    Logo test
+
+                      Checks that a logo of this shape fits wherever it is shown
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -406,71 +406,71 @@ Logo test                                | |_ __ _| | ___ _ __ | |_ ___  __| |
 
   v1
 --- 80x24
-                                           _        _            _           _
- Logo test  v1                            | |_ __ _| | ___ _ __ | |_ ___  __| |
- Checks that a logo of this shape fits    | __/ _\` | |/ _ \\ '_ \\| __/ _ \\/ _\` |
- wherever it is shown                     | || (_| | |  __/ | | | ||  __/ (_| |
-                                           \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                          _        _            _           _
+Logo test                                | |_ __ _| | ___ _ __ | |_ ___  __| |
+                                         | __/ _\` | |/ _ \\ '_ \\| __/ _ \\/ _\` |
+  Checks that a logo of this shape fits  | || (_| | |  __/ | | | ||  __/ (_| |
+  wherever it is shown                    \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                           _        _            _           _
- Logo test  v1                            | |_ __ _| | ___ _ __ | |_ ___  __| |
- Checks that a logo of this shape fits    | __/ _\` | |/ _ \\ '_ \\| __/ _ \\/ _\` |
- wherever it is shown                     | || (_| | |  __/ | | | ||  __/ (_| |
-                                           \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                              _        _            _           _
+                    Logo test                                | |_ __ _| | ___ _ __ | |_ ___  __| |
+                                                             | __/ _\` | |/ _ \\ '_ \\| __/ _ \\/ _\` |
+                      Checks that a logo of this shape fits  | || (_| | |  __/ | | | ||  __/ (_| |
+                      wherever it is shown                    \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -515,8 +515,15 @@ Logo test
 
   v1
 --- 80x24
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
+
+
+
+Logo test
+
+  Checks that a logo of this shape fits wherever it is shown
+
+  v1
+
 ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
 │ ▸ serve        ││   --port *   _________________________  number             │
 │   migrate      ││   --host     _________________________  default: localhost │
@@ -526,60 +533,53 @@ Logo test
 │                ││   --env      _________________________                     │
 │                ││                                                            │
 │                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
 ╰────────────────╯╰────────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
+
+         Logo test
+
+           Checks that a logo of this shape fits wherever it is shown
+
+           v1
+
+         ╭─ Commands ─────╮╭─ serve · Start the server ───────────────────────────────────────────────────────╮
+         │ ▸ serve        ││   --port *   ________________________________________  number                    │
+         │   migrate      ││   --host     ________________________________________  default: localhost        │
+         │                ││   --verbose  [ ]                                                                 │
+         │                ││                                                                                  │
+         │                ││ Common options                                                                   │
+         │                ││   --env      ________________________________________                            │
+         │                ││                                                                                  │
+         │                ││                                                                                  │
+         ╰────────────────╯╰──────────────────────────────────────────────────────────────────────────────────╯
+          $ app serve
+            [ Run ]  [ Copy ]  [ Cancel ]
+            ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -596,15 +596,16 @@ Logo test                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                                                            \\_______/
                                          ->
 --- 80x24
-                                               *
- Logo test  v1                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Checks that a logo of this shape fits   o
- wherever it is shown
-                                                           .-"""-.
-                                                          /  ___  \\
-                                             ...         |  (___)  |
-                                                          \\_______/
-                                        ->
+                                                *
+Logo test                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                          o
+  Checks that a logo of this shape fits
+  wherever it is shown                                      .-"""-.
+                                                           /  ___  \\
+  v1                                          ...         |  (___)  |
+                                                           \\_______/
+                                         ->
+
 ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
 │ ▸ serve        ││   --port *   _________________________  number             │
 │   migrate      ││   --host     _________________________  default: localhost │
@@ -614,53 +615,52 @@ Logo test                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 │                ││   --env      _________________________                     │
 │                ││                                                            │
 │                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
 ╰────────────────╯╰────────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
 --- 120x40
-                                                 *
- Logo test  v1                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Checks that a logo of this shape fits     o
- wherever it is shown
-                                                             .-"""-.
-                                                            /  ___  \\
-                                               ...         |  (___)  |
-                                                            \\_______/
-                                          ->
-╭─ Commands ─────╮╭─ serve · Start the server ───────────────────────────────────╮
-│ ▸ serve        ││   --port *   ___________________________  number             │
-│   migrate      ││   --host     ___________________________  default: localhost │
-│                ││   --verbose  [ ]                                             │
-│                ││                                                              │
-│                ││ Common options                                               │
-│                ││   --env      ___________________________                     │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-│                ││                                                              │
-╰────────────────╯╰──────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+                                                                    *
+                    Logo test                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                                              o
+                      Checks that a logo of this shape fits
+                      wherever it is shown                                      .-"""-.
+                                                                               /  ___  \\
+                      v1                                          ...         |  (___)  |
+                                                                               \\_______/
+                                                             ->
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   _________________________  number             │
+                    │   migrate      ││   --host     _________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                           │
+                    │                ││                                                            │
+                    │                ││ Common options                                             │
+                    │                ││   --env      _________________________                     │
+                    │                ││                                                            │
+                    │                ││                                                            │
+                    ╰────────────────╯╰────────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -686,71 +686,71 @@ Logo test                                    /  \\
                                               ..
                                                .
 --- 80x24
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+
+
+Logo test
+
+  Checks that a logo of this shape fits wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                               /\\
- Logo test  v1                                /  \\
- Checks that a logo of this shape fits       /    \\
- wherever it is shown                       |  ()  |
-                                            |      |
-                                            |  TA  |
-                                            |      |
-                                            |  ()  |
-                                            |      |
-                                           /|  ||  |\\
-                                          / |  ||  | \\
-                                          |_|______|_|
-                                             /_||_\\
-                                              \\\\//
-                                               \\/
-                                               ::
-                                               ..
-                                                .
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+                                                                  /\\
+                    Logo test                                    /  \\
+                                                                /    \\
+                      Checks that a logo of this shape fits    |  ()  |
+                      wherever it is shown                     |      |
+                                                               |  TA  |
+                      v1                                       |      |
+                                                               |  ()  |
+                                                               |      |
+                                                              /|  ||  |\\
+                                                             / |  ||  | \\
+                                                             |_|______|_|
+                                                                /_||_\\
+                                                                 \\\\//
+                                                                  \\/
+                                                                  ::
+                                                                  ..
+                                                                   .
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
 "
 `;
 
@@ -764,8 +764,15 @@ Logo test
 
   v1
 --- 80x24
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
+
+
+
+Logo test
+
+  Checks that a logo of this shape fits wherever it is shown
+
+  v1
+
 ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
 │ ▸ serve        ││   --port *   _________________________  number             │
 │   migrate      ││   --host     _________________________  default: localhost │
@@ -775,60 +782,53 @@ Logo test
 │                ││   --env      _________________________                     │
 │                ││                                                            │
 │                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
 ╰────────────────╯╰────────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                  _                                       |>                                     _
-      ___        | |        _____           ___          /|\\          ____          __          | |        ___
-     |   |   _   | |__     |  _  |    __   |   |   ___  /_|_\\   __   |    |   _    |  |   __    | |__     |   |
-     |[] |  | |  |  _ \\    | | | |   |  |  |[] |  |   | |   |  |  |  | [] |  | |   |  |  |  |   |  _ \\    |[] |
-  ___|   |__| |__| |_) |___| |_| |___|  |__|   |__|   |_|   |__|  |__|    |__| |___|  |__|  |___| |_) |___|   |___
- |______________________________________________________________________________________________________________|
- Logo test  v1
- Checks that a logo of this shape fits wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────────────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________________________  number                                 │
-│   migrate      ││   --host     ________________________________________  default: localhost                     │
-│                ││   --verbose  [ ]                                                                              │
-│                ││                                                                                               │
-│                ││ Common options                                                                                │
-│                ││   --env      ________________________________________                                         │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-│                ││                                                                                               │
-╰────────────────╯╰───────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+                 _                                       |>                                     _
+     ___        | |        _____           ___          /|\\          ____          __          | |        ___
+    |   |   _   | |__     |  _  |    __   |   |   ___  /_|_\\   __   |    |   _    |  |   __    | |__     |   |
+    |[] |  | |  |  _ \\    | | | |   |  |  |[] |  |   | |   |  |  |  | [] |  | |   |  |  |  |   |  _ \\    |[] |
+ ___|   |__| |__| |_) |___| |_| |___|  |__|   |__|   |_|   |__|  |__|    |__| |___|  |__|  |___| |_) |___|   |___
+|______________________________________________________________________________________________________________|
+
+Logo test
+
+  Checks that a logo of this shape fits wherever it is shown
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________________________  number                                      │
+│   migrate      ││   --host     ________________________________________  default: localhost                          │
+│                ││   --verbose  [ ]                                                                                   │
+│                ││                                                                                                    │
+│                ││ Common options                                                                                     │
+│                ││   --env      ________________________________________                                              │
+│                ││                                                                                                    │
+│                ││                                                                                                    │
+╰────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
 "
 `;
 
@@ -843,71 +843,71 @@ Logo test                                \\ \\      / (_)_ __
 
   v1
 --- 80x24
-                                          __        ___
- Logo test  v1                            \\ \\      / (_)_ __
- Checks that a logo of this shape fits     \\ \\ /\\ / /| | '_ \\
- wherever it is shown                       \\ V  V / | | | | |
-                                             \\_/\\_/  |_|_| |_|    v1
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
+
+                                         __        ___
+Logo test                                \\ \\      / (_)_ __
+                                          \\ \\ /\\ / /| | '_ \\
+  Checks that a logo of this shape fits    \\ V  V / | | | | |
+  wherever it is shown                      \\_/\\_/  |_|_| |_|    v1
+
+  v1
+
+╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+│ ▸ serve        ││   --port *   ________________________  number             │
+│   migrate      ││   --host     ________________________  default: localhost │
+│                ││   --verbose  [ ]                                          │
+│                ││                                                           │
+│                ││ Common options                                            │
+│                ││   --env      ________________________                     │
+│                ││                                                           │
+│                ││                                                           │
+╰────────────────╯╰───────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                          __        ___
- Logo test  v1                            \\ \\      / (_)_ __
- Checks that a logo of this shape fits     \\ \\ /\\ / /| | '_ \\
- wherever it is shown                       \\ V  V / | | | | |
-                                             \\_/\\_/  |_|_| |_|    v1
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
-│                ││   --verbose  [ ]                                           │
-│                ││                                                            │
-│                ││ Common options                                             │
-│                ││   --env      _________________________                     │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-╰────────────────╯╰────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                             __        ___
+                    Logo test                                \\ \\      / (_)_ __
+                                                              \\ \\ /\\ / /| | '_ \\
+                      Checks that a logo of this shape fits    \\ V  V / | | | | |
+                      wherever it is shown                      \\_/\\_/  |_|_| |_|    v1
+
+                      v1
+
+                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
+                    │ ▸ serve        ││   --port *   ________________________  number             │
+                    │   migrate      ││   --host     ________________________  default: localhost │
+                    │                ││   --verbose  [ ]                                          │
+                    │                ││                                                           │
+                    │                ││ Common options                                            │
+                    │                ││   --env      ________________________                     │
+                    │                ││                                                           │
+                    │                ││                                                           │
+                    ╰────────────────╯╰───────────────────────────────────────────────────────────╯
+                     $ app serve
+                       [ Run ]  [ Copy ]  [ Cancel ]
+                       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
 
@@ -922,10 +922,15 @@ Logo test
 
   v1
 --- 80x24
-                                      ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
- Logo test  v1
- Checks that a logo of this shape
- fits wherever it is shown
+
+                                       ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
+Logo test
+
+  Checks that a logo of this shape
+  fits wherever it is shown
+
+  v1
+
 ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
 │ ▸ serve        ││   --port *   _________________________  number             │
 │   migrate      ││   --host     _________________________  default: localhost │
@@ -935,57 +940,52 @@ Logo test
 │                ││   --env      _________________________                     │
 │                ││                                                            │
 │                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
-│                ││                                                            │
 ╰────────────────╯╰────────────────────────────────────────────────────────────╯
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
 --- 120x40
-                                          ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
- Logo test  v1
- Checks that a logo of this shape fits
- wherever it is shown
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────╮
-│ ▸ serve        ││   --port *   _____________________________  number             │
-│   migrate      ││   --host     _____________________________  default: localhost │
-│                ││   --verbose  [ ]                                               │
-│                ││                                                                │
-│                ││ Common options                                                 │
-│                ││   --env      _____________________________                     │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-│                ││                                                                │
-╰────────────────╯╰────────────────────────────────────────────────────────────────╯
- $ app serve
-   [ Run ]  [ Copy ]  [ Cancel ]
-   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+                                                            ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
+                   Logo test
+
+                     Checks that a logo of this shape fits
+                     wherever it is shown
+
+                     v1
+
+                   ╭─ Commands ─────╮╭─ serve · Start the server ───────────────────────────────────╮
+                   │ ▸ serve        ││   --port *   ___________________________  number             │
+                   │   migrate      ││   --host     ___________________________  default: localhost │
+                   │                ││   --verbose  [ ]                                             │
+                   │                ││                                                              │
+                   │                ││ Common options                                               │
+                   │                ││   --env      ___________________________                     │
+                   │                ││                                                              │
+                   │                ││                                                              │
+                   ╰────────────────╯╰──────────────────────────────────────────────────────────────╯
+                    $ app serve
+                      [ Run ]  [ Copy ]  [ Cancel ]
+                      ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
+
+
 "
 `;
