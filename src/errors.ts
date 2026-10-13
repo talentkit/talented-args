@@ -1,6 +1,6 @@
 export class TalentedArgsError extends Error {
   /** Error name, derived from constructor. This is the primary distinguishing characteristic between errors */
-  public name: string;
+  public override name: string;
 
   /** Status code, roughly matches HTTP error codes */
   public status: number;
@@ -14,44 +14,71 @@ export class TalentedArgsError extends Error {
       stack: { enumerable: true, writable: true },
     });
 
+    this.name = new.target.name;
     this.status = status;
   }
 }
 
-export class InvalidCommandError extends TalentedArgsError {
-  constructor(public command: string, public available: string[]) {
-    super(
-      `Invalid command: ${command}. Must be one of" ${available.map(x => `"${x}"`).join(', ')}`,
-      500
-    );
-  }
-}
-
-export class InvalidArgDefinitionError extends TalentedArgsError {
+/**
+ * Invalid library options or argument definitions, such as conflicting option names.
+ * Also used for unsupported converter results and invalid help requests.
+ */
+export class DefinitionError extends TalentedArgsError {
   constructor(public reason: string) {
-    super(`Invalid arg definition: ${reason}`, 500);
+    super(`Invalid definition: ${reason}`, 500);
   }
 }
 
-export class OptionsValidationError extends TalentedArgsError {
-  constructor(public reason: string) {
-    super(`Options validation error: ${reason}`, 500);
+export const USAGE_ERROR_CODES = [
+  'unknown_command',
+  'unknown_option',
+  'missing_value',
+  'unexpected_value',
+  'unexpected_argument',
+  'duplicate_option',
+  'invalid_value',
+  'missing_required',
+  'not_interactive',
+] as const;
+export type IUsageErrorCode = (typeof USAGE_ERROR_CODES)[number];
+
+/** One error in the supplied command line. */
+export interface IUsageIssue {
+  code: IUsageErrorCode;
+
+  /** Plain text explanation without terminal styling. */
+  message: string;
+
+  /** Option name associated with the issue, such as `--port`, or `null` if none applies. */
+  option: string | null;
+}
+
+/**
+ * The supplied command line is invalid.
+ * `parse()` throws this error. `parseOrDie()` prints its issues and exits with code 1.
+ */
+export class UsageError extends TalentedArgsError {
+  /** Error code of the first issue. */
+  public code: IUsageErrorCode;
+
+  /** Option name of the first issue, or `null` if none applies. */
+  public option: string | null;
+
+  constructor(public issues: readonly [IUsageIssue, ...IUsageIssue[]]) {
+    super(issues.map(issue => issue.message).join('\n'), 400);
+    this.code = issues[0].code;
+    this.option = issues[0].option;
   }
 }
 
-export class DefinitionValidationError extends TalentedArgsError {
-  constructor(public reason: string) {
-    super(`Definition validation error: ${reason}`, 500);
-  }
-}
+// *********************************************************************************************************************
 
-export class InvalidConsoleColorError extends TalentedArgsError {
-  constructor(public style: string, public supported_values: string[]) {
-    super(
-      `Invalid value for a console color style: "${style}". These are the supported values: ${supported_values.join(
-        ', '
-      )}`,
-      500
-    );
-  }
-}
+/** Process exit codes used by `parseOrDie()`. */
+export const EXIT_CODES = {
+  help: 0,
+  /** Interactive mode copied the command line without running it. */
+  copied: 0,
+  usage: 1,
+  /** Interactive mode was cancelled. Matches the shell exit code for Ctrl-C. */
+  cancelled: 130,
+} as const;

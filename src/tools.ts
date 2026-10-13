@@ -1,69 +1,32 @@
-export type AnyRecord = Record<string, any>;
-export type AnyFunction = (...args: any[]) => any;
-export type StringKeys<T> = keyof T extends string ? keyof T : never;
+/** Expand an intersection into one object type for readable editor tooltips. */
+export type ISimplify<T> = { [K in keyof T]: T[K] } & {};
 
-/**
- * Like Object.keys(), except preserves types
- */
-export function typedKeys<T extends AnyRecord>(target: T): Array<StringKeys<T>> {
-  return Object.keys(target) as Array<StringKeys<T>>;
-}
+/** Object with string keys and unknown value types. */
+export type IUnknownRecord = Record<string, unknown>;
 
 // *********************************************************************************************************************
-
-type RecursionLevel = 0 | 1 | 2 | 3 | 4 | 'max';
-type NextRecursionLevel<Level> = Level extends 0
-  ? 1
-  : Level extends 1
-  ? 2
-  : Level extends 2
-  ? 3
-  : Level extends 3
-  ? 4
-  : 'max';
-
-export type DeepStringPath<TTarget extends AnyRecord, TLevel extends RecursionLevel = 0> =
-  TLevel extends 'max'
-    ? never
-    : {
-        [Key in StringKeys<TTarget>]: TTarget[Key] extends AnyFunction
-          ? never
-          : `${Key}` | `${Key}.${DeepStringPath<TTarget[Key], NextRecursionLevel<TLevel>>}`;
-      }[StringKeys<TTarget>];
-
-export type ValueAtDeepStringPath<TTarget extends AnyRecord, TPath extends string> =
-  TPath extends `${infer Head}.${infer Rest}`
-    ? TTarget[Head] extends AnyRecord
-      ? ValueAtDeepStringPath<TTarget[Head], Rest>
-      : never
-    : TPath extends keyof TTarget
-    ? TTarget[TPath]
-    : never;
-
-// *********************************************************************************************************************
-
-function isObject(value) {
-  const type = typeof value;
-  return value != null && (type === 'object' || type === 'function');
-}
-
-function isObjectLike(value) {
-  return value != null && typeof value == 'object';
-}
 
 const objectCtorString = Function.prototype.toString.call(Object);
 
-export function isPlainObject(value) {
-  if (!isObjectLike(value) || Object.prototype.toString.call(value) !== '[object Object]') {
+export function isPlainObject(value: unknown): value is IUnknownRecord {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    Object.prototype.toString.call(value) !== '[object Object]'
+  ) {
     return false;
   }
 
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   if (proto === null) {
     return true;
   }
 
-  const Ctor = Object.hasOwnProperty.call(proto, 'constructor') && proto.constructor;
+  const Ctor: unknown =
+    typeof proto === 'object' &&
+    Object.prototype.hasOwnProperty.call(proto, 'constructor') &&
+    'constructor' in proto &&
+    proto.constructor;
   return (
     typeof Ctor == 'function' &&
     Ctor instanceof Ctor &&
@@ -73,138 +36,102 @@ export function isPlainObject(value) {
 
 // *********************************************************************************************************************
 
-/**
- * Like lodash.merge(), except with a few custom properties.
- * - Do not add properties that don't already exist on target, if FORCE_CLEAN_MERGE is set on constructor
- * - Merge constructed objects which have static type deepMerge
- * - Arrays are not merged, new array overwrites the old one (unless MERGE_ARRAYS is set on constructor)
- * - Undefineds are ignored
- */
-export function deepMerge<TObject extends AnyRecord>(
-  target: Partial<TObject>,
-  ...sources: Partial<TObject>[]
-): TObject {
-  const forceCleanMerge = target.constructor && target.constructor[deepMerge.FORCE_CLEAN_MERGE];
-  const mergeArrays = target.constructor && target.constructor[deepMerge.MERGE_ARRAYS];
-
-  for (const source of sources) {
-    if (Array.isArray(source)) {
-      // We were given an array directly. Treat it as destructured argument
-      deepMerge(target, ...source);
-      continue;
-    }
-
-    if (!isObject(source)) {
-      // We must have an object from here on
-      continue;
-    }
-
-    for (const key in source) {
-      if (!Object.prototype.hasOwnProperty.call(source, key)) {
-        continue;
-      }
-
-      if (!(key in target) && forceCleanMerge) {
-        // Skip this key, not found in target
-        continue;
-      }
-
-      const sourceValue = source[key];
-      if (sourceValue === undefined) {
-        // Do not overwrite with undefineds
-        continue;
-      }
-
-      const targetValue = target[key];
-
-      if (targetValue && targetValue.constructor && targetValue.constructor.deepMerge) {
-        // Perform customized deep merge
-        target[key] = targetValue.constructor.deepMerge(targetValue, sourceValue);
-      } else if (isPlainObject(targetValue) && isPlainObject(sourceValue)) {
-        // Merge deeply as POJO-s
-        target[key] = deepMerge({}, targetValue, sourceValue);
-      } else if (mergeArrays && Array.isArray(targetValue) && Array.isArray(sourceValue)) {
-        // Merge arrays
-        target[key] = targetValue.concat(sourceValue);
-      } else {
-        // In all other cases, copy by reference
-        target[key] = sourceValue;
-      }
-    }
+/** Create an object with the supplied keys, using the callback to produce each value. */
+export function fromKeys<TKey extends string, TValue>(
+  keys: readonly TKey[],
+  create: (key: TKey) => TValue
+): { [key in TKey]: TValue } {
+  const result: Partial<{ [key in TKey]: TValue }> = {};
+  for (const key of keys) {
+    result[key] = create(key);
   }
-
-  return target as TObject;
+  // All keys have been assigned, although TypeScript cannot infer that from the loop.
+  return result as { [key in TKey]: TValue };
 }
-deepMerge.FORCE_CLEAN_MERGE = 'FORCE_CLEAN_MERGE';
-deepMerge.MERGE_ARRAYS = 'MERGE_ARRAYS';
+
+/** Return a map's existing non-undefined value, or create and store one with the callback. */
+export function getOrCreate<TKey, TValue>(
+  map: Map<TKey, TValue>,
+  key: TKey,
+  create: () => TValue
+): TValue {
+  const existing = map.get(key);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const created = create();
+  map.set(key, created);
+  return created;
+}
+
+export interface IDeferred<TValue> {
+  readonly promise: Promise<TValue>;
+  resolve(value: TValue): void;
+  reject(reason: unknown): void;
+}
+
+/** Create a promise with externally accessible `resolve` and `reject` functions. */
+export function createDeferred<TValue>(): IDeferred<TValue> {
+  let resolve: (value: TValue) => void = () => undefined;
+  let reject: (reason: unknown) => void = () => undefined;
+  // The Promise constructor invokes its callback synchronously, assigning both functions before return.
+  const promise = new Promise<TValue>((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+  return { promise, resolve, reject };
+}
+
+/** Format a quoted list for a sentence: `"a", "b" and "c"`. */
+export function quoteList(items: readonly string[], conjunction = 'and'): string {
+  const quoted = items.map(item => `"${item}"`);
+  if (quoted.length <= 1) {
+    return quoted.join('');
+  }
+  return `${quoted.slice(0, -1).join(', ')} ${conjunction} ${quoted[quoted.length - 1]}`;
+}
+
+export function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'then' in value &&
+    typeof value.then === 'function'
+  );
+}
+
+/** Extract a string message from a thrown value, or convert the value to a string. */
+export function describeThrown(thrown: unknown): string {
+  // Read message structurally because errors from another realm can fail instanceof Error.
+  if (
+    typeof thrown === 'object' &&
+    thrown !== null &&
+    'message' in thrown &&
+    typeof thrown.message === 'string'
+  ) {
+    return thrown.message;
+  }
+  return String(thrown);
+}
 
 // *********************************************************************************************************************
 
-function pathToSegments(str: string): string[] {
-  const result = [];
-  if (str.charCodeAt(0) === 46 /* . */) {
-    result.push('');
-  }
-  str.replace(pathToSegments.rePropName, (match, number, quote, subString) => {
-    result.push(quote ? subString.replace(pathToSegments.reEscapeChar, '$1') : number || match);
-    return '';
-  });
-  return result;
-}
-pathToSegments.rePropName =
-  /[^.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
-pathToSegments.reEscapeChar = /\\(\\)?/g;
-
 /**
- * Set value at a deep path inside an object, creating the missing properties along the way.
- * Extracted from lodash.set().
+ * Measure, wrap, and truncate text by terminal cell width.
+ * Accounts for wide characters such as CJK characters and emoji.
  */
-export function deepSet<TTarget>(
-  object: TTarget,
-  path: DeepStringPath<TTarget> | string,
-  value: any
-) {
-  if (!isObject(object)) {
-    return object;
-  }
+export interface ITextTools {
+  /** Text width in terminal cells. */
+  width(text: string): number;
 
-  const segments = pathToSegments(path);
+  /** Wrap text to the specified cell width, preserving existing line breaks. */
+  wrap(text: string, width: number): string[];
 
-  let index = -1;
-  const length = segments.length;
-  const lastIndex = length - 1;
-  let nested = object;
-
-  while (nested != null && ++index < length) {
-    const key = String(segments[index]);
-
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-      return object;
-    }
-
-    if (index === lastIndex) {
-      nested[key] = value;
-    } else {
-      const objValue = nested[key];
-      const newValue = isObject(objValue)
-        ? objValue
-        : deepSet.isIndex(segments[index + 1])
-        ? []
-        : {};
-      nested[key] = newValue;
-    }
-
-    nested = nested[key];
-  }
-  return object;
+  /** Truncate text to the specified cell width, adding an ellipsis when text is removed. */
+  truncate(text: string, width: number): string;
 }
-deepSet.isIndex = value => {
-  const type = typeof value;
 
-  return (
-    (type == 'number' || (type != 'symbol' && /^(?:0|[1-9]\d*)$/.test(value))) &&
-    value > -1 &&
-    value % 1 == 0 &&
-    value < 9007199254740991
-  );
-};
+/** Pad text on the right with spaces to the specified terminal cell width. */
+export function padEnd(text: string, width: number, tools: ITextTools): string {
+  return text + ' '.repeat(Math.max(0, width - tools.width(text)));
+}

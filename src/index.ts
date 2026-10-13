@@ -1,30 +1,85 @@
-import { IArgDefinition as TalentedArgDefinition } from './definitions';
 import {
-  DefinitionValidationError as TalentedArgsDefinitionValidationError,
+  Arg as TalentedArg,
+  IConverter as TalentedArgConverter,
+  IMultipleOptions as TalentedArgMultipleOptions,
+  IOptionName as TalentedArgName,
+  IOptionNames as TalentedArgNames,
+  IBuilder as TalentedArgsBuilder,
+  Command as TalentedArgsCommand,
+  ICommandDescription as TalentedArgsCommandDescription,
+  IGroupShape as TalentedArgsGroupShape,
+  IGuidedShape as TalentedArgsGuidedShape,
+  IMeta as TalentedArgsMeta,
+  IParsed as TalentedArgsParsedShape,
+  IShape as TalentedArgsShape,
+  FlagArg as TalentedFlagArg,
+  ListArg as TalentedListArg,
+  ValueArg as TalentedValueArg,
+} from './descriptors';
+import {
+  EXIT_CODES as TALENTED_ARGS_EXIT_CODES,
+  DefinitionError as TalentedArgsDefinitionError,
   TalentedArgsError,
-  InvalidArgDefinitionError as TalentedArgsInvalidArgDefinitionError,
-  InvalidCommandError as TalentedArgsInvalidCommandError,
-  OptionsValidationError as TalentedArgsOptionsValidationError,
+  UsageError as TalentedArgsUsageError,
+  IUsageErrorCode as TalentedArgsUsageErrorCode,
+  IUsageIssue as TalentedArgsUsageIssue,
 } from './errors';
-import { TalentedArgs, IParsedArgs as TalentedParsedArgs } from './main';
+import { IOptions as TalentedArgOptions } from './options';
 import {
-  ICommandOption as TalentedArgCommandOption,
-  IOptions as TalentedArgOptions,
-  ICommandsLookup as TalentedArgsCommandsLookup,
-} from './options';
+  TalentedArgs,
+  IHelpOptions as TalentedArgsHelpOptions,
+  IParseResult as TalentedArgsParseResult,
+  IParsedArgs as TalentedParsedArgs,
+  talentedArgs,
+} from './program';
+import {
+  IRememberStore as TalentedArgsRememberStore,
+  IRemembered as TalentedArgsRemembered,
+  IRememberedValue as TalentedArgsRememberedValue,
+  IRememberedValues as TalentedArgsRememberedValues,
+} from './remember';
+import {
+  IConsoleColor as TalentedArgsConsoleColor,
+  IConsoleStyle as TalentedArgsConsoleStyle,
+  IStyleSpec as TalentedArgsStyleSpec,
+} from './styling';
 
-export {
+export { talentedArgs, TalentedArgsError, TalentedArgsDefinitionError, TalentedArgsUsageError };
+export { TALENTED_ARGS_EXIT_CODES };
+
+// Programs and descriptors are created through talentedArgs() and its builder.
+// Export their classes as types only, rather than exposing constructors.
+export type {
   TalentedArgs,
   TalentedParsedArgs,
-  TalentedArgDefinition,
   TalentedArgOptions,
-  TalentedArgCommandOption,
-  TalentedArgsCommandsLookup,
-  TalentedArgsError,
-  TalentedArgsDefinitionValidationError,
-  TalentedArgsInvalidArgDefinitionError,
-  TalentedArgsInvalidCommandError,
-  TalentedArgsOptionsValidationError,
+  TalentedArgsBuilder,
+  TalentedArgsHelpOptions,
+  TalentedArgsParseResult,
+  TalentedArg,
+  TalentedValueArg,
+  TalentedListArg,
+  TalentedFlagArg,
+  TalentedArgsCommand,
+  TalentedArgsCommandDescription,
+  TalentedArgConverter,
+  TalentedArgMultipleOptions,
+  TalentedArgName,
+  TalentedArgNames,
+  TalentedArgsShape,
+  TalentedArgsGroupShape,
+  TalentedArgsGuidedShape,
+  TalentedArgsMeta,
+  TalentedArgsParsedShape,
+  TalentedArgsConsoleColor,
+  TalentedArgsConsoleStyle,
+  TalentedArgsStyleSpec,
+  TalentedArgsUsageErrorCode,
+  TalentedArgsUsageIssue,
+  TalentedArgsRemembered,
+  TalentedArgsRememberedValue,
+  TalentedArgsRememberedValues,
+  TalentedArgsRememberStore,
 };
 
-export default TalentedArgs;
+export default talentedArgs;

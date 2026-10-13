@@ -1,0 +1,322 @@
+import libPath from 'node:path';
+
+import {
+  FALLBACK_WIDTH,
+  IDisplayContext,
+  renderBanner,
+  renderHelp,
+  renderIssues,
+} from '../src/display';
+import { IAppInfo } from '../src/options';
+import { IPaint, createStyleSpecPainter, paintNothing, resolveStyles } from '../src/styling';
+import { createPaint, createTextTools, openTerminal } from '../src/terminal';
+import { compile, createFakeInput, createFakeOutput } from './test_tools';
+
+const LOGO = [
+  '    _         _',
+  '   / \\  _   _| |_',
+  '  / _ \\| | | | __|',
+  ' / ___ \\ |_| | |_',
+  '/_/   \\_\\__,_|\\__|',
+];
+
+const APP_INFO: IAppInfo = {
+  title: 'My awesome app with commands',
+  description:
+    'This is just an app to test out some things.\nAlso commands.\n\nNot overly serious TBH.',
+  version: 'v123',
+  logo: LOGO,
+};
+
+const compiled = compile({}, ta => {
+  const shared = ta.arg(['--shared'], 'This is a shared option');
+  return {
+    verbose: ta.flag(['-v', '--verbose'], 'Say more about what is going on'),
+    token: ta.arg(['--token'], 'Secret used to talk to the server').sensitive().default('s3cret'),
+    foo: ta.command('foo', 'Do a foolish thing', {
+      shared,
+      times: ta.arg(['-t', '--times'], 'How many times to do it', Number).positional().default(1),
+      color: ta.flag(['--color'], 'Do it in color').negatable(),
+      tags: ta.arg(['--tag'], 'Tags to put on it').multiple().default(['a', 'b']),
+    }),
+    bar: ta.command(
+      'bar',
+      {
+        summary: 'Bar me from writing any more apps',
+        details: 'These are bar command details.\n\nJust to be clear. It is a cool command.',
+      },
+      {
+        shared,
+        target: ta.arg(['--target'], 'What to bar').required(),
+        'very-long': ta
+          .arg(
+            ['--override-safety-locks-and-nuke-all-the-production-data-let-it-all-burn'],
+            'An option with a name so long that the description has to go below it'
+          )
+          .label('really'),
+      }
+    ),
+  };
+});
+
+/** Snapshot painter that marks styled text with readable tags. */
+const tagPaint: IPaint = (rawText, attr) => {
+  const tags = [
+    attr.color !== 'default' ? attr.color : '',
+    attr.bgColor !== 'default' ? `on-${attr.bgColor}` : '',
+    ...(['bold', 'dim', 'italic', 'underline', 'inverse'] as const).filter(flag => attr[flag]),
+  ].filter(Boolean);
+  return `<${tags.join('+')}>${rawText}</>`;
+};
+
+function context(width: number, overrides: Partial<IDisplayContext> = {}): IDisplayContext {
+  return {
+    schema: compiled.schema,
+    appInfo: APP_INFO,
+    executable: 'my-app',
+    painter: createStyleSpecPainter(compiled.styles, paintNothing),
+    text: createTextTools(),
+    width,
+    ...overrides,
+  };
+}
+
+describe('help', () => {
+  it('shows the program, its commands and the common options', () => {
+    expect(renderHelp(context(FALLBACK_WIDTH), null)).toMatchSnapshot();
+  });
+
+  it('shows a command with its options', () => {
+    expect(
+      renderHelp(context(FALLBACK_WIDTH), compiled.schema.commandsByToken.get('foo') ?? null)
+    ).toMatchSnapshot();
+    expect(
+      renderHelp(context(FALLBACK_WIDTH), compiled.schema.commandsByToken.get('bar') ?? null)
+    ).toMatchSnapshot();
+  });
+
+  it('fits the width it is given', () => {
+    const text = createTextTools();
+    for (const width of [40, 50, 64, 80, 100, 120, 200]) {
+      for (const command of [null, ...compiled.schema.commands]) {
+        const lines = renderHelp(context(width), command).split('\n');
+        // Option names cannot wrap, so the description must move below an oversized name.
+        const wrappable = lines.filter(line => !line.includes('--override-safety'));
+        const tooWide = wrappable.filter(line => text.width(line) > width);
+        expect({ width, tooWide }).toEqual({ width, tooWide: [] });
+        expect(lines.every(line => line === line.trimEnd())).toBe(true);
+      }
+    }
+  });
+
+  it('lays out narrow and wide screens differently', () => {
+    expect(renderHelp(context(50), null)).toMatchSnapshot('narrow');
+    expect(
+      renderHelp(context(120), compiled.schema.commandsByToken.get('bar') ?? null)
+    ).toMatchSnapshot('wide');
+  });
+
+  it('never shows a sensitive default', () => {
+    for (const command of [null, ...compiled.schema.commands]) {
+      expect(renderHelp(context(100), command)).not.toContain('s3cret');
+    }
+  });
+
+  it('describes a program without commands', () => {
+    const simple = compile({}, ta => ({
+      input: ta.arg(['-i', '--input'], 'File to read').positional().required(),
+      level: ta.arg(['--level'], 'How hard to try', Number).default(3),
+    }));
+    const help = renderHelp(
+      context(80, { schema: simple.schema, appInfo: { ...APP_INFO, logo: [] } }),
+      null
+    );
+    expect(help).toContain('$ my-app [options] <input>');
+    expect(help).toContain('Options');
+    expect(help).not.toContain('Commands');
+    expect(help).toMatch(
+      /-i, --input string\s+File to read \(can be given as a bare value, required\)/
+    );
+    expect(help).toMatch(/--level number\s+How hard to try \(default: 3\)/);
+  });
+
+  it('says when the program can also run without a command', () => {
+    const rooted = compile({ missingCommandPolicy: 'none' }, ta => ({
+      path: ta.arg(['--path'], 'Path').positional(),
+      run: ta.command('run', 'Run'),
+    }));
+    const help = renderHelp(context(80, { schema: rooted.schema }), null);
+    expect(help).toContain('$ my-app [common options] <command> [command options]');
+    expect(help).toContain('$ my-app [common options] [path]');
+  });
+
+  it('marks what is what with styles', () => {
+    const painter = createStyleSpecPainter(compiled.styles, tagPaint);
+    const help = renderHelp(
+      context(100, { painter }),
+      compiled.schema.commandsByToken.get('foo') ?? null
+    );
+    expect(help).toContain('<bold+underline>My awesome app with commands</>');
+    expect(help).toContain('<italic>v123</>');
+    expect(help).toContain(`<cyan>${LOGO[1]}</>`);
+    expect(help).toContain('<bold+underline>Command: foo</>');
+    expect(help).toContain('<bold>-t</>, <bold>--times</> <underline>number</>');
+    expect(help).toContain('<bold>--[no-]color</>');
+    expect(help).toMatchSnapshot();
+
+    const overview = renderHelp(context(100, { painter }), null);
+    expect(overview).toContain('<bold>foo</>   Do a foolish thing');
+  });
+
+  it('follows the styles of the program', () => {
+    const styles = resolveStyles({
+      banner_title: ['bgRedBright', 'whiteBright', 'underline'],
+      banner_logo: 'red',
+      command_name: null,
+      command_summary: 'dim',
+    });
+    const help = renderHelp(
+      context(100, { painter: createStyleSpecPainter(styles, tagPaint) }),
+      null
+    );
+    expect(help).toContain('<brightWhite+on-brightRed+underline>My awesome app with commands</>');
+    expect(help).toContain(`<red>${LOGO[1]}</>`);
+    expect(help).toContain('foo   <dim>Do a foolish thing</>');
+
+    const plain = renderHelp(
+      context(100, { painter: createStyleSpecPainter(resolveStyles(null), tagPaint) }),
+      null
+    );
+    expect(plain).not.toContain('</>');
+  });
+
+  it('writes real escape codes for a terminal', () => {
+    const session = openTerminal(createFakeInput(), createFakeOutput(80, 24), undefined, true);
+    const paint = createPaint(session.terminal);
+    session.release();
+
+    const styles = resolveStyles({ banner_title: ['bold', 'cyanBright', 'bgBlue', 'underline'] });
+    const help = renderHelp(context(100, { painter: createStyleSpecPainter(styles, paint) }), null);
+    // Expect bold, underlined bright cyan text on a blue background, followed by a style reset.
+    const title =
+      help.split('\n').find(line => line.includes('My awesome app with commands')) ?? '';
+    for (const code of [
+      '\x1b[1m',
+      '\x1b[96m',
+      '\x1b[44m',
+      '\x1b[4m',
+      '\x1b[22m',
+      '\x1b[39m',
+      '\x1b[49m',
+      '\x1b[24m',
+    ]) {
+      expect(title).toContain(code);
+    }
+    // Preserve literal percent signs and carets without treating them as formatting instructions.
+    expect(paint('100% ^sure %s', styles.option_name)).toBe('\x1b[1m100% ^sure %s\x1b[22m');
+  });
+});
+
+describe('banner', () => {
+  const text = createTextTools();
+
+  it('puts the logo next to the text when there is room', () => {
+    const lines = renderBanner(context(80));
+    // Place the logo on the first row and the title on the second.
+    expect(lines).toEqual([
+      '                                             _         _',
+      'My awesome app with commands                / \\  _   _| |_',
+      '                                           / _ \\| | | | __|',
+      '  This is just an app to test out some    / ___ \\ |_| | |_',
+      '  things.                                /_/   \\_\\__,_|\\__|',
+      '  Also commands.',
+      '',
+      '  Not overly serious TBH.',
+      '',
+      '  v123',
+    ]);
+  });
+
+  it('stacks them when the screen is narrow, and drops a logo that would wrap', () => {
+    const stacked = renderBanner(context(40));
+    expect(stacked.slice(0, LOGO.length)).toEqual(LOGO);
+    expect(stacked).toContain('My awesome app with commands');
+
+    const tooNarrow = renderBanner(context(15));
+    expect(tooNarrow.join('\n')).not.toContain('/_/');
+    expect(Math.max(...tooNarrow.map(text.width))).toBeLessThanOrEqual(15);
+  });
+
+  it('does without the parts that are not there', () => {
+    expect(
+      renderBanner(
+        context(80, { appInfo: { title: 'Just a title', description: '', version: '', logo: [] } })
+      )
+    ).toEqual(['', 'Just a title']);
+  });
+
+  it('measures wide characters as wide', () => {
+    const wide = renderBanner(
+      context(60, {
+        appInfo: {
+          title: '日本語のタイトル',
+          description: '説明です',
+          version: '',
+          logo: ['[logo]'],
+        },
+      })
+    );
+    const logoLine = wide.find(line => line.includes('[logo]')) ?? '';
+    // Align the logo column independently of the lengths of the title and description.
+    expect(text.width(logoLine.slice(0, logoLine.indexOf('[logo]')))).toBe(41);
+  });
+});
+
+describe('usage errors', () => {
+  it('are listed, with a pointer to the help screen', () => {
+    const painter = createStyleSpecPainter(compiled.styles, tagPaint);
+    const issues = [
+      { code: 'unknown_option', message: 'Unknown option "--bogus"', option: null },
+      {
+        code: 'missing_required',
+        message: 'Missing required option "--target"',
+        option: '--target',
+      },
+    ] as const;
+    expect(
+      renderIssues(issues, painter, 'my-app', compiled.schema.commandsByToken.get('bar') ?? null)
+    ).toBe(
+      [
+        '<red+bold>Error:</> Unknown option "--bogus"',
+        '<red+bold>Error:</> Missing required option "--target"',
+        '',
+        'Run "my-app bar --help" to see how to use it.',
+        '',
+      ].join('\n')
+    );
+    expect(renderIssues(issues, painter, 'my-app', null)).toContain(
+      'Run "my-app --help" to see how to use it.'
+    );
+  });
+});
+
+describe('logo file', () => {
+  it('is read from the path given in options', () => {
+    const { talentedArgs } = jest.requireActual<typeof import('../src')>('../src');
+    const program = talentedArgs(
+      {
+        name: 'Logo',
+        description: '',
+        version: '',
+        logoPath: libPath.resolve(__dirname, '../tester/my_ascii.txt'),
+      },
+      () => ({})
+    );
+    expect(program.help(null, { width: 100 })).toContain('@@@@@@@@@@@@@@@/      \\@@@/   @');
+
+    const missing = talentedArgs({ name: 'Logo', logoPath: '/nonexistent/logo.txt' }, () => ({}));
+    expect(() => missing.help()).toThrow(/can't read the logo from "\/nonexistent\/logo.txt"/);
+    // Parsing alone must not attempt to load the logo file.
+    expect(missing.parse([])).toMatchObject({ kind: 'parsed' });
+  });
+});

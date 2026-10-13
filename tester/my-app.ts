@@ -2,40 +2,41 @@
 
 import * as libPath from 'path';
 
-import { TalentedArgs } from '../src';
+import { talentedArgs } from '../src';
 
-const args = new TalentedArgs({
-  title: 'My awesome app',
-  description: 'This is just an app to test out some things.\n\nNot overly serious TBH.',
-  version: 'v666',
-  executable: 'my-awesome-app',
-  logo_path: libPath.resolve(__dirname, 'my_ascii.txt'),
-  styles: {
-    banner_title: ['bgRedBright', 'whiteBright', 'underline'],
-    banner_logo: ['red'],
+const program = talentedArgs(
+  {
+    name: 'My awesome app',
+    description: 'This is just an app to test out some things.\n\nNot overly serious TBH.',
+    version: 'v123',
+    executable: 'my-awesome-app',
+    // Set LOGO=<name> to load spec/fixtures/logos/<name>.txt and inspect another logo shape.
+    logoPath: process.env['LOGO']
+      ? libPath.resolve(__dirname, '../spec/fixtures/logos', `${process.env['LOGO']}.txt`)
+      : libPath.resolve(__dirname, 'my_ascii.txt'),
+    styles: {
+      banner_title: ['bgRedBright', 'whiteBright', 'underline'],
+      banner_logo: ['red'],
+    },
   },
-  defs: [
-    {
-      name: 'option1',
-      description: 'This is option one',
-      alias: 'a',
-      destination: 'x.y',
+  ta => ({
+    // Include run metadata. This program has no commands, so command is always null.
+    meta: ta.meta(),
+    flag: ta.flag(['-f', '--flag'], 'This is a flag').default(false),
+    x: {
+      y: ta.arg(['-a', '--option1'], 'This is option one'),
+      z: ta.arg(['-b', '--option2'], 'This is option two').default('default value'),
     },
-    {
-      name: 'option2',
-      description: 'This is option two',
-      default_value: 'default value',
-      alias: 'b',
-      destination: 'x.z',
-    },
-  ],
-});
-args.add({
-  name: 'option3',
-  type: Number,
-  destination: 'other prop',
-});
+    'other prop': ta.arg(['--option3'], 'This is option three', Number),
+  })
+);
 
-const opts = args.parseOrDie();
-
-console.log(opts);
+program
+  .parseOrDie()
+  .then(opts => {
+    console.log(opts);
+  })
+  .catch(err => {
+    console.error(err);
+    process.exit(1);
+  });

@@ -1,0 +1,874 @@
+import { BANNER_TEXT_WIDTH, FALLBACK_WIDTH } from './display';
+import { IAppInfo } from './options';
+import { IResolvedStyles, ITextAttr, PLAIN_ATTR } from './styling';
+import { ITextTools, padEnd } from './tools';
+import { ITuiButton, ITuiField, TUI_BUTTONS, TuiModel } from './tui_model';
+
+/**
+ * Build positioned and styled view nodes from the editor model.
+ * Layout does not draw widgets. Nodes and text are constrained to the terminal dimensions.
+ */
+
+/**
+ * Text attributes for the interactive editor.
+ * Use the terminal's default colors for readable text, distinguishing states with weight and inversion.
+ * Reserve the accent color for decoration because its contrast depends on the user's terminal theme.
+ */
+export interface ITuiTheme {
+  readonly text: ITextAttr;
+  readonly muted: ITextAttr;
+
+  /** Application title attributes. */
+  readonly title: ITextAttr;
+
+  readonly logo: ITextAttr;
+  readonly frame: ITextAttr;
+  readonly frameActive: ITextAttr;
+  readonly panelTitle: ITextAttr;
+  readonly panelTitleActive: ITextAttr;
+
+  /** Selected command attributes when focus is in another panel. */
+  readonly selected: ITextAttr;
+
+  /** Focused row or button attributes. */
+  readonly focused: ITextAttr;
+
+  readonly labelFocused: ITextAttr;
+  readonly input: ITextAttr;
+  readonly inputFocused: ITextAttr;
+  readonly button: ITextAttr;
+
+  /** Problem marker attributes. The explanatory text uses `problem`. */
+  readonly error: ITextAttr;
+
+  /** Problem explanation attributes. */
+  readonly problem: ITextAttr;
+}
+
+export function createTheme(styles: IResolvedStyles): ITuiTheme {
+  const accented: ITextAttr = { ...PLAIN_ATTR, color: styles.accent.color };
+  const strong: ITextAttr = { ...PLAIN_ATTR, bold: true };
+  return {
+    text: PLAIN_ATTR,
+    muted: { ...PLAIN_ATTR, dim: true },
+    // Keep title emphasis from help while using the terminal's default foreground and background.
+    title: { ...styles.banner_title, color: 'default', bgColor: 'default' },
+    logo: styles.banner_logo,
+    frame: { ...PLAIN_ATTR, dim: true },
+    frameActive: accented,
+    panelTitle: { ...PLAIN_ATTR, dim: true },
+    panelTitleActive: strong,
+    selected: strong,
+    focused: { ...strong, inverse: true },
+    labelFocused: strong,
+    input: { ...PLAIN_ATTR, underline: true },
+    inputFocused: { ...strong, underline: true },
+    button: strong,
+    error: styles.error,
+    problem: strong,
+  };
+}
+
+export interface IGlyphs {
+  readonly topLeft: string;
+  readonly topRight: string;
+  readonly bottomLeft: string;
+  readonly bottomRight: string;
+  readonly horizontal: string;
+  readonly vertical: string;
+
+  /** Marker for the selected or focused row. */
+  readonly marker: string;
+
+  readonly more: { readonly up: string; readonly down: string };
+
+  /** Marker for a field or message with a validation problem. */
+  readonly problem: string;
+
+  /** Suffix indicating truncated text. */
+  readonly ellipsis: string;
+
+  readonly mask: string;
+  readonly separator: string;
+  readonly keys: { readonly vertical: string; readonly horizontal: string };
+}
+
+export const UNICODE_GLYPHS: IGlyphs = {
+  topLeft: '╭',
+  topRight: '╮',
+  bottomLeft: '╰',
+  bottomRight: '╯',
+  horizontal: '─',
+  vertical: '│',
+  marker: '▸',
+  more: { up: '↑', down: '↓' },
+  problem: '!',
+  ellipsis: '…',
+  mask: '•',
+  separator: '·',
+  keys: { vertical: '↑↓', horizontal: '←→' },
+};
+
+/** Fallback glyphs for locales without detected UTF-8 support. */
+export const ASCII_GLYPHS: IGlyphs = {
+  topLeft: '+',
+  topRight: '+',
+  bottomLeft: '+',
+  bottomRight: '+',
+  horizontal: '-',
+  vertical: '|',
+  marker: '>',
+  more: { up: '^', down: 'v' },
+  problem: '!',
+  ellipsis: '...',
+  mask: '*',
+  separator: '|',
+  keys: { vertical: 'Up/Down', horizontal: 'Left/Right' },
+};
+
+// *********************************************************************************************************************
+
+export type IFocusTarget =
+  | { readonly kind: 'command'; readonly index: number }
+  | { readonly kind: 'field'; readonly index: number }
+  | { readonly kind: 'button'; readonly button: ITuiButton };
+
+interface IRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Text view node. `role` identifies nodes updated in place while a field is edited. */
+export interface ITextNode extends IRect {
+  readonly kind: 'text';
+  readonly lines: readonly string[];
+  readonly attr: ITextAttr;
+  readonly role: 'static' | 'preview' | 'message' | 'messageSign' | 'hint' | 'hintSign';
+
+  /** Field associated with a hint or problem marker, or `null` for other text nodes. */
+  readonly field: ITuiField | null;
+}
+
+/** Focusable row or button with separate focused content and attributes. */
+export interface IButtonNode extends IRect {
+  readonly kind: 'button';
+  readonly target: IFocusTarget;
+  readonly content: string;
+  readonly focusedContent: string;
+  readonly attr: ITextAttr;
+  readonly focusedAttr: ITextAttr;
+}
+
+/** Editable text field view node. */
+export interface IInputNode extends IRect {
+  readonly kind: 'input';
+  readonly target: IFocusTarget;
+  readonly field: ITuiField;
+  readonly value: string;
+  readonly masked: boolean;
+  readonly attr: ITextAttr;
+}
+
+export type IViewNode = ITextNode | IButtonNode | IInputNode;
+
+export interface ITuiView {
+  readonly nodes: readonly IViewNode[];
+
+  /** Focused widget target, or `null` when the screen is too small to render controls. */
+  readonly focus: IFocusTarget | null;
+}
+
+/** Scroll offsets stored separately from the model because they depend on terminal dimensions. */
+export interface IScrollState {
+  commands: number;
+  fields: number;
+}
+
+export interface ILayoutContext {
+  readonly width: number;
+  readonly height: number;
+  readonly theme: ITuiTheme;
+  readonly glyphs: IGlyphs;
+  readonly text: ITextTools;
+  readonly appInfo: IAppInfo;
+  readonly scroll: IScrollState;
+}
+
+export const MIN_WIDTH = 24;
+export const MIN_HEIGHT = 7;
+
+/** Minimum terminal width for displaying both panels side by side. */
+const TWO_PANEL_MIN_WIDTH = 60;
+const MAX_INPUT_WIDTH = 40;
+const COMFORTABLE_INPUT_WIDTH = 24;
+const MIN_INPUT_WIDTH = 8;
+const MAX_HINT_WIDTH = 32;
+const MIN_HINT_WIDTH = 6;
+
+/** Maximum field help lines, provided enough rows remain for the field list. */
+const MAX_HELP_LINES = 2;
+const MIN_LIST_ROWS = 3;
+
+const BUTTON_LABELS: Readonly<Record<ITuiButton, string>> = {
+  run: '[ Run ]',
+  copy: '[ Copy ]',
+  cancel: '[ Cancel ]',
+};
+
+export function sameTarget(a: IFocusTarget | null, b: IFocusTarget | null): boolean {
+  if (!a || !b || a.kind !== b.kind) {
+    return false;
+  }
+  switch (a.kind) {
+    case 'command':
+      return b.kind === 'command' && a.index === b.index;
+    case 'field':
+      return b.kind === 'field' && a.index === b.index;
+    case 'button':
+      return b.kind === 'button' && a.button === b.button;
+  }
+}
+
+function focusOf(model: TuiModel): IFocusTarget {
+  switch (model.region) {
+    case 'commands':
+      return { kind: 'command', index: model.selected };
+    case 'fields':
+      return { kind: 'field', index: model.fieldIndex };
+    case 'buttons':
+      return { kind: 'button', button: model.button };
+  }
+}
+
+/** Adjust the scroll offset only as far as needed to make the requested row visible. */
+function scrollTo(current: number, row: number, visible: number, total: number): number {
+  let top = Math.max(0, Math.min(current, total - visible));
+  if (row < top) {
+    top = row;
+  } else if (row >= top + visible) {
+    top = row - visible + 1;
+  }
+  return Math.max(0, top);
+}
+
+/** Render a flag's current state. Negatable flags distinguish unset, `true`, and `false`. */
+function checkbox(field: ITuiField, value: boolean | null): string {
+  if (field.negation === null) {
+    return value ? '[x]' : '[ ]';
+  }
+  return value === null ? '[ ]    ' : value ? '[x] yes' : '[-] no ';
+}
+
+class Canvas {
+  public readonly nodes: IViewNode[] = [];
+
+  constructor(private readonly context: ILayoutContext) {}
+
+  /** Add a view node only if its rectangle fits entirely within the screen. */
+  add(node: IViewNode): void {
+    const { width, height } = this.context;
+    if (
+      node.width < 1 ||
+      node.height < 1 ||
+      node.x < 0 ||
+      node.y < 0 ||
+      node.x + node.width > width ||
+      node.y + node.height > height
+    ) {
+      return;
+    }
+    this.nodes.push(node);
+  }
+
+  /** Add one text line, truncated and padded to the specified cell width. */
+  text(
+    x: number,
+    y: number,
+    width: number,
+    content: string,
+    attr: ITextAttr,
+    role: ITextNode['role'] = 'static',
+    field: ITuiField | null = null
+  ): void {
+    this.add({
+      kind: 'text',
+      x,
+      y,
+      width,
+      height: 1,
+      lines: [this.fit(content, width)],
+      attr,
+      role,
+      field,
+    });
+  }
+
+  fit(content: string, width: number): string {
+    return padEnd(this.context.text.truncate(content, width), width, this.context.text);
+  }
+
+  frame(rect: IRect, title: string, active: boolean, more: { up: boolean; down: boolean }): void {
+    const { glyphs, theme, text } = this.context;
+    const attr = active ? theme.frameActive : theme.frame;
+    const { x, y, width, height } = rect;
+    if (width < 2 || height < 2) {
+      return;
+    }
+
+    const static_ = (nodeX: number, nodeY: number, lines: string[], nodeAttr: ITextAttr) =>
+      this.add({
+        kind: 'text',
+        x: nodeX,
+        y: nodeY,
+        width: Math.max(1, text.width(lines[0] ?? '')),
+        height: lines.length,
+        lines,
+        attr: nodeAttr,
+        role: 'static',
+        field: null,
+      });
+
+    static_(x, y, [glyphs.topLeft + glyphs.horizontal.repeat(width - 2) + glyphs.topRight], attr);
+    static_(
+      x,
+      y + height - 1,
+      [glyphs.bottomLeft + glyphs.horizontal.repeat(width - 2) + glyphs.bottomRight],
+      attr
+    );
+    if (height > 2) {
+      const side = new Array<string>(height - 2).fill(glyphs.vertical);
+      static_(x, y + 1, side, attr);
+      static_(x + width - 1, y + 1, side, attr);
+    }
+
+    const titleWidth = width - 6;
+    if (title && titleWidth >= 3) {
+      const shown = ` ${text.truncate(title, titleWidth)} `;
+      static_(x + 2, y, [shown], active ? theme.panelTitleActive : theme.panelTitle);
+    }
+
+    // Corner arrows indicate rows hidden above or below the visible list.
+    if (more.up && width >= 5) {
+      static_(x + width - 3, y, [glyphs.more.up], attr);
+    }
+    if (more.down && width >= 5) {
+      static_(x + width - 3, y + height - 1, [glyphs.more.down], attr);
+    }
+  }
+}
+
+// *********************************************************************************************************************
+
+function layoutCommands(canvas: Canvas, model: TuiModel, context: ILayoutContext, rect: IRect) {
+  const { theme, glyphs, text, scroll } = context;
+  const active = model.region === 'commands';
+  const visible = rect.height - 2;
+  const total = model.entries.length;
+
+  scroll.commands = scrollTo(scroll.commands, model.selected, visible, total);
+  canvas.frame(rect, 'Commands', active, {
+    up: scroll.commands > 0,
+    down: scroll.commands + visible < total,
+  });
+
+  const innerWidth = rect.width - 2;
+  const labelWidth = Math.max(...model.entries.map(entry => text.width(entry.label)));
+  // Show command summaries beside names when the panel is wide enough.
+  const withSummary = innerWidth >= labelWidth + 3 + 24;
+
+  model.entries.slice(scroll.commands, scroll.commands + visible).forEach((entry, offset) => {
+    const index = scroll.commands + offset;
+    const isSelected = index === model.selected;
+    const label = withSummary
+      ? `${padEnd(entry.label, labelWidth, text)}  ${entry.summary}`
+      : entry.label;
+    const mark = (shown: boolean) =>
+      canvas.fit(` ${shown ? glyphs.marker : ' '} ${label}`, innerWidth);
+
+    canvas.add({
+      kind: 'button',
+      target: { kind: 'command', index },
+      x: rect.x + 1,
+      y: rect.y + 1 + offset,
+      width: innerWidth,
+      height: 1,
+      content: mark(isSelected),
+      focusedContent: mark(true),
+      attr: isSelected ? theme.selected : theme.text,
+      focusedAttr: theme.focused,
+    });
+  });
+}
+
+type IFieldRow =
+  | { readonly kind: 'field'; readonly field: ITuiField; readonly index: number }
+  | { readonly kind: 'heading'; readonly title: string }
+  | { readonly kind: 'blank' };
+
+function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, rect: IRect) {
+  const { theme, glyphs, text, scroll } = context;
+  const active = model.region === 'fields';
+  const { entry, fields } = model;
+  const innerHeight = rect.height - 2;
+  const innerWidth = rect.width - 2;
+  const innerX = rect.x + 1;
+  const nameX = innerX + 1;
+
+  const rows: IFieldRow[] = [];
+  const hasBothGroups =
+    fields.some(field => field.group === 'command') &&
+    fields.some(field => field.group === 'common');
+  fields.forEach((field, index) => {
+    if (hasBothGroups && field.group === 'common' && fields[index - 1]?.group === 'command') {
+      rows.push({ kind: 'blank' }, { kind: 'heading', title: 'Common options' });
+    }
+    rows.push({ kind: 'field', field, index });
+  });
+
+  // Reserve help space for the longest explanation available for this command,
+  // so moving focus does not shift the field rows.
+  const helpWidth = innerWidth - 2;
+  const helpHeight = Math.min(
+    MAX_HELP_LINES,
+    Math.max(0, ...model.possibleHelp.map(help => (help ? text.wrap(help, helpWidth).length : 0)))
+  );
+  const withHelp =
+    helpHeight > 0 &&
+    innerHeight - helpHeight - 1 >= Math.min(Math.max(rows.length, 1), MIN_LIST_ROWS);
+  const visible = withHelp ? innerHeight - helpHeight - 1 : innerHeight;
+  if (withHelp) {
+    const lines = text.wrap(model.help, helpWidth);
+    if (lines.length > helpHeight) {
+      lines.splice(
+        helpHeight - 1,
+        Infinity,
+        text.truncate(lines.slice(helpHeight - 1).join(' '), helpWidth)
+      );
+    }
+    lines.forEach((line, index) =>
+      canvas.text(nameX, rect.y + 1 + visible + 1 + index, helpWidth, line, theme.text)
+    );
+  }
+
+  const focusedRow = rows.findIndex(row => row.kind === 'field' && row.index === model.fieldIndex);
+  scroll.fields = scrollTo(scroll.fields, Math.max(0, focusedRow), visible, rows.length);
+  if (scroll.fields > 0 && rows[scroll.fields]?.kind === 'heading') {
+    // Keep the blank row above a group heading visible so the heading is distinct from fields.
+    scroll.fields = Math.max(0, scroll.fields - 1);
+  }
+
+  const title = entry.command
+    ? [entry.label, entry.summary].filter(Boolean).join(` ${glyphs.separator} `)
+    : model.entries.length > 1
+    ? 'Options without a command'
+    : 'Options';
+  canvas.frame(rect, title, active, {
+    up: scroll.fields > 0,
+    down: scroll.fields + visible < rows.length,
+  });
+
+  if (!fields.length) {
+    canvas.text(
+      innerX + 1,
+      rect.y + 1,
+      innerWidth - 2,
+      'There are no options to fill in.',
+      theme.muted
+    );
+    return;
+  }
+
+  // Allocate columns for the marker, option name, value, and remaining hint space.
+  const nameOf = (field: ITuiField) => field.name + (field.required ? ' *' : '');
+  const nameWidth = Math.min(
+    Math.max(...fields.map(field => text.width(nameOf(field)))),
+    Math.max(8, Math.floor(innerWidth * 0.45))
+  );
+  const valueX = nameX + 2 + nameWidth + 2;
+  const room = innerX + innerWidth - 1 - valueX;
+  // Allocate hint space while preserving enough width to edit values.
+  const wantedHintWidth = Math.min(
+    MAX_HINT_WIDTH,
+    Math.max(0, ...fields.map(field => text.width(field.hint)))
+  );
+  const inputWidth = Math.max(
+    Math.min(MIN_INPUT_WIDTH, room),
+    Math.min(
+      MAX_INPUT_WIDTH,
+      Math.max(Math.min(COMFORTABLE_INPUT_WIDTH, room), room - wantedHintWidth - 2)
+    )
+  );
+  const hintX = valueX + inputWidth + 2;
+  const hintWidth = innerX + innerWidth - 1 - hintX;
+  const flagWidth = Math.max(...fields.map(field => text.width(checkbox(field, null))));
+
+  rows.slice(scroll.fields, scroll.fields + visible).forEach((row, offset) => {
+    const y = rect.y + 1 + offset;
+    if (row.kind === 'blank') {
+      return;
+    }
+    if (row.kind === 'heading') {
+      canvas.text(nameX, y, innerWidth - 2, row.title, theme.muted);
+      return;
+    }
+
+    const { field, index } = row;
+    const target: IFocusTarget = { kind: 'field', index };
+    const isFocused = active && index === model.fieldIndex;
+    const error = model.error(field);
+    const label = (marked: boolean) =>
+      `${marked ? glyphs.marker : ' '} ${canvas.fit(nameOf(field), nameWidth)}`;
+
+    if (field.kind === 'flag') {
+      const buttonWidth = Math.min(valueX - nameX + flagWidth, innerWidth - 2);
+      const content = (marked: boolean) =>
+        canvas.fit(`${label(marked)}  ${checkbox(field, model.flag(field))}`, buttonWidth);
+      canvas.add({
+        kind: 'button',
+        target,
+        x: nameX,
+        y,
+        width: buttonWidth,
+        height: 1,
+        content: content(false),
+        focusedContent: content(true),
+        attr: theme.text,
+        focusedAttr: theme.labelFocused,
+      });
+    } else {
+      canvas.text(
+        nameX,
+        y,
+        2 + nameWidth,
+        label(isFocused),
+        isFocused ? theme.labelFocused : error !== null ? theme.problem : theme.text
+      );
+      if (error !== null && !isFocused) {
+        // Replace the focus marker with a colored problem marker, leaving the option name in default colors.
+        canvas.text(nameX, y, 1, glyphs.problem, theme.error);
+      }
+      canvas.add({
+        kind: 'input',
+        target,
+        field,
+        x: valueX,
+        y,
+        width: inputWidth,
+        height: 1,
+        value: model.text(field),
+        masked: field.input.sensitive,
+        attr: isFocused ? theme.inputFocused : theme.input,
+      });
+    }
+
+    if (hintWidth >= MIN_HINT_WIDTH) {
+      // Always create the hint marker node so edits can toggle it without rebuilding widgets.
+      canvas.text(
+        hintX - 2,
+        y,
+        1,
+        error !== null ? glyphs.problem : '',
+        error !== null ? theme.error : theme.text,
+        'hintSign',
+        field
+      );
+      canvas.text(
+        hintX,
+        y,
+        hintWidth,
+        error ?? field.hint,
+        error !== null ? theme.problem : theme.muted,
+        'hint',
+        field
+      );
+    }
+  });
+}
+
+/** Key hints removed in this order when the footer is too narrow. */
+const EXPENDABLE_HINTS = ['Enter open', 'Enter confirm', 'Tab switch'];
+
+function hintLine(model: TuiModel, glyphs: IGlyphs, text: ITextTools, width: number): string {
+  const { vertical, horizontal } = glyphs.keys;
+  const parts: string[] = [];
+  const canSwitch = model.availableRegions().length > 1;
+
+  switch (model.region) {
+    case 'commands':
+      parts.push(`${vertical} select`, 'Enter open');
+      break;
+    case 'fields':
+      parts.push(`${vertical} move`);
+      parts.push(model.focusedField?.kind === 'flag' ? 'Space toggle' : 'Ctrl-U clear');
+      break;
+    case 'buttons':
+      parts.push(`${horizontal} choose`, 'Enter confirm');
+      break;
+  }
+  if (canSwitch) {
+    parts.push('Tab switch');
+  }
+  parts.push('Ctrl-R run', 'Ctrl-Y copy', model.escapeLeaves ? 'Esc cancel' : 'Esc back');
+
+  const separator = ` ${glyphs.separator} `;
+  for (const hint of EXPENDABLE_HINTS) {
+    if (text.width(parts.join(separator)) <= width) {
+      break;
+    }
+    const index = parts.indexOf(hint);
+    if (index >= 0) {
+      parts.splice(index, 1);
+    }
+  }
+  return parts.join(separator);
+}
+
+export interface ITuiMessageLook {
+  readonly text: string;
+  readonly attr: ITextAttr;
+
+  /** Whether to show a problem marker before the message. */
+  readonly isProblem: boolean;
+}
+
+/** Choose the footer message: a validation error, an informational message, or key hints. */
+export function messageOf(
+  model: TuiModel,
+  theme: ITuiTheme,
+  glyphs: IGlyphs,
+  text: ITextTools,
+  width: number
+): ITuiMessageLook {
+  if (model.message) {
+    const isProblem = model.message.kind === 'error';
+    return { text: model.message.text, attr: isProblem ? theme.problem : theme.text, isProblem };
+  }
+  const field = model.focusedField;
+  const error = field ? model.error(field) : null;
+  if (field && error !== null) {
+    // Repeat the focused field's error here in case the hint column is hidden or too narrow.
+    return { text: `${field.name}: ${error}`, attr: theme.problem, isProblem: true };
+  }
+  return { text: hintLine(model, glyphs, text, width), attr: theme.muted, isProblem: false };
+}
+
+
+/** Panel rows reserved before allocating space to the logo, including panel borders. */
+const MIN_PANEL_ROWS = 12;
+
+/** Minimum banner text width beside a logo, matching help layout. */
+const MIN_BANNER_TEXT_WIDTH = 28;
+
+/** Maximum editor width when a logo expands the usual 80-column layout. */
+const MAX_SCREEN_WIDTH = 120;
+
+export interface IHeaderPlan {
+  /** Logo placement relative to the title: beside it, above it, or hidden. */
+  readonly logo: 'beside' | 'above' | 'none';
+
+  /** Editor width. Additional terminal columns remain unused. */
+  readonly width: number;
+
+  /** Title and description column width. */
+  readonly textWidth: number;
+
+  /** Number of visible description lines. */
+  readonly descriptionRows: number;
+}
+
+/** Description line allowance beside a logo, expanded when the logo already requires more rows. */
+const MAX_DESCRIPTION_ROWS = 3;
+
+function footerHeightFor(height: number): number {
+  // Reserve rows for the command preview and buttons, plus a message row when height permits.
+  return 2 + (height >= 9 ? 1 : 0);
+}
+
+/** Choose logo placement, editor width, and banner text dimensions for the available terminal size. */
+export function planHeader(
+  appInfo: IAppInfo,
+  text: ITextTools,
+  width: number,
+  height: number
+): IHeaderPlan {
+  const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
+  const logoHeight = appInfo.logo.length;
+  const panelsFit = (headerHeight: number) =>
+    height - headerHeight - footerHeightFor(height) >= MIN_PANEL_ROWS;
+  const descriptionLines = (textWidth: number) =>
+    appInfo.description ? text.wrap(appInfo.description, textWidth).length : 0;
+
+  if (logoHeight) {
+    // Width includes outer margins, the text column, a gap, and the logo.
+    const besideWidth = Math.min(
+      width,
+      MAX_SCREEN_WIDTH,
+      Math.max(FALLBACK_WIDTH, 1 + BANNER_TEXT_WIDTH + 1 + logoWidth + 1)
+    );
+    const textWidth = Math.min(BANNER_TEXT_WIDTH, besideWidth - logoWidth - 3);
+    // Place the title on the second row with description lines below, matching help.
+    const descriptionRows = Math.min(
+      descriptionLines(textWidth),
+      Math.max(logoHeight - 2, MAX_DESCRIPTION_ROWS)
+    );
+    if (
+      textWidth >= MIN_BANNER_TEXT_WIDTH &&
+      panelsFit(Math.max(logoHeight, 2 + descriptionRows))
+    ) {
+      return { logo: 'beside', width: besideWidth, textWidth, descriptionRows };
+    }
+
+    // Place the logo between outer margins with the title below it.
+    const aboveWidth = Math.max(FALLBACK_WIDTH, logoWidth + 2);
+    if (aboveWidth <= MAX_SCREEN_WIDTH && width >= logoWidth + 2 && panelsFit(logoHeight + 1)) {
+      const screenWidth = Math.min(width, aboveWidth);
+      return {
+        logo: 'above',
+        width: screenWidth,
+        textWidth: screenWidth - 2,
+        descriptionRows: descriptionLines(screenWidth - 2) > 0 && panelsFit(logoHeight + 2) ? 1 : 0,
+      };
+    }
+  }
+
+  const screenWidth = Math.min(width, FALLBACK_WIDTH);
+  return {
+    logo: 'none',
+    width: screenWidth,
+    textWidth: screenWidth - 2,
+    descriptionRows: appInfo.description && height >= 14 ? 1 : 0,
+  };
+}
+
+export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
+  const { height, theme, glyphs, text, appInfo } = context;
+  const plan = planHeader(appInfo, text, context.width, height);
+  const { width } = plan;
+  const canvas = new Canvas(context);
+
+  if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+    text
+      .wrap(
+        'The terminal is too small. Make it bigger, or press Ctrl-C to leave.',
+        Math.max(1, width)
+      )
+      .slice(0, height)
+      .forEach((line, index) => canvas.text(0, index, width, line, theme.text));
+    return { nodes: canvas.nodes, focus: null };
+  }
+
+  const footerHeight = footerHeightFor(height);
+  const showMessage = footerHeight > 2;
+
+  // Lay out the logo, title, and description using the header plan.
+  const { logo } = appInfo;
+  const { textWidth, descriptionRows } = plan;
+  const logoWidth = Math.max(0, ...logo.map(line => text.width(line)));
+  const textX = 1;
+  let titleY = 0;
+  let headerHeight = 1 + descriptionRows;
+  if (plan.logo === 'beside') {
+    // Place the logo beside a separate text column, matching the help banner.
+    logo.forEach((line, index) =>
+      canvas.text(textX + textWidth + 1, index, logoWidth, line, theme.logo)
+    );
+    titleY = 1;
+    headerHeight = Math.max(logo.length, 2 + descriptionRows);
+  } else if (plan.logo === 'above') {
+    logo.forEach((line, index) => canvas.text(textX, index, logoWidth, line, theme.logo));
+    titleY = logo.length;
+    headerHeight = logo.length + 1 + descriptionRows;
+  }
+
+  const title = text.truncate(appInfo.title || 'Options', textWidth);
+  canvas.text(textX, titleY, text.width(title), title, theme.title);
+  const versionX = textX + text.width(title) + 2;
+  if (appInfo.version && textX + textWidth - versionX >= text.width(appInfo.version)) {
+    canvas.text(versionX, titleY, text.width(appInfo.version), appInfo.version, theme.muted);
+  }
+  const description = text.wrap(appInfo.description, textWidth);
+  if (description.length > descriptionRows && descriptionRows > 0) {
+    // Truncate overflowing header text with an ellipsis.
+    description.splice(
+      descriptionRows - 1,
+      Infinity,
+      text.truncate(
+        description
+          .slice(descriptionRows - 1)
+          .filter(Boolean)
+          .join(' '),
+        textWidth
+      )
+    );
+  }
+  description
+    .slice(0, descriptionRows)
+    .forEach((line, index) => canvas.text(textX, titleY + 1 + index, textWidth, line, theme.muted));
+
+  // Panels
+  const body: IRect = {
+    x: 0,
+    y: headerHeight,
+    width,
+    height: height - headerHeight - footerHeight,
+  };
+  const hasCommands = model.entries.length > 1;
+  if (hasCommands && width >= TWO_PANEL_MIN_WIDTH) {
+    const widestLabel = Math.max(...model.entries.map(entry => text.width(entry.label)));
+    const leftWidth = Math.min(Math.max(widestLabel + 6, 18), Math.floor(width * 0.4), 34);
+    layoutCommands(canvas, model, context, { ...body, width: leftWidth });
+    layoutFields(canvas, model, context, {
+      ...body,
+      x: leftWidth,
+      width: width - leftWidth,
+    });
+  } else if (hasCommands && model.region === 'commands') {
+    // On narrow terminals, show only the panel corresponding to the current focus.
+    layoutCommands(canvas, model, context, body);
+  } else {
+    layoutFields(canvas, model, context, body);
+  }
+
+  // Footer
+  let y = body.y + body.height;
+  canvas.text(1, y, 2, '$', theme.muted);
+  canvas.text(3, y, width - 4, model.preview(), theme.text, 'preview');
+  y++;
+
+  // Align footer text with the command preview, leaving a column for prompts and problem markers.
+  let buttonX = 3;
+  for (const button of TUI_BUTTONS) {
+    const content = BUTTON_LABELS[button];
+    canvas.add({
+      kind: 'button',
+      target: { kind: 'button', button },
+      x: buttonX,
+      y,
+      width: content.length,
+      height: 1,
+      content,
+      focusedContent: content,
+      attr: theme.button,
+      focusedAttr: theme.focused,
+    });
+    buttonX += content.length + 2;
+  }
+  y++;
+
+  if (showMessage) {
+    const message = messageOf(model, theme, glyphs, text, width - 4);
+    canvas.text(
+      1,
+      y,
+      2,
+      message.isProblem ? glyphs.problem : '',
+      message.isProblem ? theme.error : theme.text,
+      'messageSign'
+    );
+    canvas.text(3, y, width - 4, message.text, message.attr, 'message');
+  }
+
+  return { nodes: canvas.nodes, focus: focusOf(model) };
+}

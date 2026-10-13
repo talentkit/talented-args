@@ -1,0 +1,215 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`help lays out narrow and wide screens differently: narrow 1`] = `
+"                                    _         _
+My awesome app with commands       / \\  _   _| |_
+                                  / _ \\| | | | __|
+  This is just an app to test    / ___ \\ |_| | |_
+  out some things.              /_/   \\_\\__,_|\\__|
+  Also commands.
+
+  Not overly serious TBH.
+
+  v123
+
+Usage
+
+  $ my-app [common options] <command> [command
+  options]
+
+Commands
+
+  foo   Do a foolish thing
+  bar   Bar me from writing any more apps
+
+  Run "my-app <command> --help" to see the options
+  of a command.
+
+Common options
+
+  -v, --verbose        Say more about what is
+                       going on
+  --token string       Secret used to talk to the
+                       server
+  -h, --help           Show help
+  --[no-]interactive   Open the interactive mode,
+                       or never open it"
+`;
+
+exports[`help lays out narrow and wide screens differently: wide 1`] = `
+"                                             _         _
+My awesome app with commands                / \\  _   _| |_
+                                           / _ \\| | | | __|
+  This is just an app to test out some    / ___ \\ |_| | |_
+  things.                                /_/   \\_\\__,_|\\__|
+  Also commands.
+
+  Not overly serious TBH.
+
+  v123
+
+Command: bar
+
+  These are bar command details.
+
+  Just to be clear. It is a cool command.
+
+Usage
+
+  $ my-app bar [options]
+
+Command options
+
+  --shared string                                         This is a shared option
+  --target string                                         What to bar (required)
+  --override-safety-locks-and-nuke-all-the-production-data-let-it-all-burn really
+                                                          An option with a name so long that the description has to go
+                                                          below it
+
+Common options
+
+  -v, --verbose        Say more about what is going on
+  --token string       Secret used to talk to the server
+  -h, --help           Show help
+  --[no-]interactive   Open the interactive mode, or never open it"
+`;
+
+exports[`help marks what is what with styles 1`] = `
+"                                         <cyan>    _         _</>
+<bold+underline>My awesome app with commands</>             <cyan>   / \\  _   _| |_</>
+                                         <cyan>  / _ \\| | | | __|</>
+  This is just an app to test out some   <cyan> / ___ \\ |_| | |_</>
+  things.                                <cyan>/_/   \\_\\__,_|\\__|</>
+  Also commands.
+
+  Not overly serious TBH.
+
+  <italic>v123</>
+
+<bold+underline>Command: foo</>
+
+  Do a foolish thing
+
+<bold+underline>Usage</>
+
+  $ my-app foo [options] [times]
+
+<bold+underline>Command options</>
+
+  <bold>--shared</> <underline>string</>      This is a shared option
+  <bold>-t</>, <bold>--times</> <underline>number</>   How many times to do it (can be given as a bare value, default: 1)
+  <bold>--[no-]color</>         Do it in color
+  <bold>--tag</> <underline>string[]</>       Tags to put on it (default: [a, b])
+
+<bold+underline>Common options</>
+
+  <bold>-v</>, <bold>--verbose</>        Say more about what is going on
+  <bold>--token</> <underline>string</>       Secret used to talk to the server
+  <bold>-h</>, <bold>--help</>           Show help
+  <bold>--[no-]interactive</>   Open the interactive mode, or never open it"
+`;
+
+exports[`help shows a command with its options 1`] = `
+"                                             _         _
+My awesome app with commands                / \\  _   _| |_
+                                           / _ \\| | | | __|
+  This is just an app to test out some    / ___ \\ |_| | |_
+  things.                                /_/   \\_\\__,_|\\__|
+  Also commands.
+
+  Not overly serious TBH.
+
+  v123
+
+Command: foo
+
+  Do a foolish thing
+
+Usage
+
+  $ my-app foo [options] [times]
+
+Command options
+
+  --shared string      This is a shared option
+  -t, --times number   How many times to do it (can be given as a bare value,
+                       default: 1)
+  --[no-]color         Do it in color
+  --tag string[]       Tags to put on it (default: [a, b])
+
+Common options
+
+  -v, --verbose        Say more about what is going on
+  --token string       Secret used to talk to the server
+  -h, --help           Show help
+  --[no-]interactive   Open the interactive mode, or never open it"
+`;
+
+exports[`help shows a command with its options 2`] = `
+"                                             _         _
+My awesome app with commands                / \\  _   _| |_
+                                           / _ \\| | | | __|
+  This is just an app to test out some    / ___ \\ |_| | |_
+  things.                                /_/   \\_\\__,_|\\__|
+  Also commands.
+
+  Not overly serious TBH.
+
+  v123
+
+Command: bar
+
+  These are bar command details.
+
+  Just to be clear. It is a cool command.
+
+Usage
+
+  $ my-app bar [options]
+
+Command options
+
+  --shared string                       This is a shared option
+  --target string                       What to bar (required)
+  --override-safety-locks-and-nuke-all-the-production-data-let-it-all-burn really
+                                        An option with a name so long that the
+                                        description has to go below it
+
+Common options
+
+  -v, --verbose        Say more about what is going on
+  --token string       Secret used to talk to the server
+  -h, --help           Show help
+  --[no-]interactive   Open the interactive mode, or never open it"
+`;
+
+exports[`help shows the program, its commands and the common options 1`] = `
+"                                             _         _
+My awesome app with commands                / \\  _   _| |_
+                                           / _ \\| | | | __|
+  This is just an app to test out some    / ___ \\ |_| | |_
+  things.                                /_/   \\_\\__,_|\\__|
+  Also commands.
+
+  Not overly serious TBH.
+
+  v123
+
+Usage
+
+  $ my-app [common options] <command> [command options]
+
+Commands
+
+  foo   Do a foolish thing
+  bar   Bar me from writing any more apps
+
+  Run "my-app <command> --help" to see the options of a command.
+
+Common options
+
+  -v, --verbose        Say more about what is going on
+  --token string       Secret used to talk to the server
+  -h, --help           Show help
+  --[no-]interactive   Open the interactive mode, or never open it"
+`;
