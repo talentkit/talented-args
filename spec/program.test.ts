@@ -37,6 +37,32 @@ function setup<TShape extends IShape>(
   return { program, runtime };
 }
 
+describe('logo options', () => {
+  it('cleans direct logo text for help and interactive mode', async () => {
+    const { program, runtime } = setup(
+      defineCommands,
+      {},
+      { logo: '\ufeff\r\n    \x1b[31mLOGO\x1b[0m  \r\n      mark\u0007  \r\n\r\n' }
+    );
+
+    for (const command of [null, 'serve'] as const) {
+      const help = program.help(command);
+      expect(help).toContain('LOGO');
+      expect(help).toContain('  mark');
+      expect(help).not.toMatch(/[\ufeff\x1b\u0007\r]/);
+    }
+
+    expect(await exitCodeOf(() => program.parseOrDie(ARGV))).toBe(130);
+    expect(runtime.tuiRuns[0]?.appInfo.logo).toEqual(['LOGO', '  mark']);
+  });
+
+  it.each(['DIRECT', ''])('prefers direct logo text %p over the path', logo => {
+    const { program } = setup(defineCommands, {}, { logo, logoPath: '/nonexistent/logo.txt' });
+    const { program: expected } = setup(defineCommands, {}, { logo });
+    expect(program.help()).toBe(expected.help());
+  });
+});
+
 describe('parseOrDie', () => {
   it('returns the args of a valid command line, and prints nothing', async () => {
     const { program, runtime } = setup(defineCommands);

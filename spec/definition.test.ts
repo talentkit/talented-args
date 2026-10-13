@@ -125,6 +125,10 @@ describe('program definition', () => {
     expect(define({ styles: { nope: 'red' } })).toThrow(/unknown style "nope"/);
   });
 
+  it.each([null, 42, true, [], {}])('rejects a logo that is not text: %p', logo => {
+    expect(() => compile({ logo } as object, () => ({}))).toThrow(/option "logo" must be a string/);
+  });
+
   it('checks what it is told to remember with', () => {
     const define = (remember: unknown) => () => compile({ remember } as object, () => ({}));
     for (const valid of [true, false, undefined, 'state.json', { load: () => null }]) {

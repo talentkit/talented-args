@@ -164,6 +164,20 @@ describe.each(LOGO_FILES)('logo %s', file => {
   const { logo } = appInfo;
   const logoWidth = Math.max(0, ...logo.map(line => text.width(line)));
 
+  it('looks the same when provided as text or loaded from a path', () => {
+    const logoPath = libPath.join(LOGO_DIR, file);
+    const inline = getAppInfo(
+      normalizeAndValidateOptions({ logo: libFs.readFileSync(logoPath, 'utf8') }),
+      undefined
+    );
+    const fromPath = getAppInfo(
+      normalizeAndValidateOptions({ logo: undefined, logoPath }),
+      undefined
+    );
+    expect(inline.logo).toEqual(logo);
+    expect(fromPath.logo).toEqual(logo);
+  });
+
   it('is read as plain text, with nothing a terminal would act on', () => {
     for (const line of logo) {
       // eslint-disable-next-line no-control-regex

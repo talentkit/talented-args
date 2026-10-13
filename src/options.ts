@@ -35,7 +35,14 @@ export interface IOptions {
   version?: string | undefined;
 
   /**
-   * Path to the file with ASCII art logo of the product, to be displayed to the right of the help screen
+   * ASCII or Unicode logo text shown in help and interactive mode.
+   * Takes precedence over `logoPath`, including an empty string to hide the logo.
+   */
+  logo?: string | undefined;
+
+  /**
+   * Path to a UTF-8 text file containing an ASCII or Unicode logo.
+   * Used when `logo` is not provided.
    */
   logoPath?: string | undefined;
 
@@ -77,6 +84,7 @@ export interface INormalizedOptions {
   readonly executable: string | undefined;
   readonly description: string | undefined;
   readonly version: string | undefined;
+  readonly logo: string | undefined;
   readonly logoPath: string | undefined;
   readonly styles: IResolvedStyles;
   readonly missingCommandPolicy: IMissingCommandPolicy;
@@ -144,6 +152,7 @@ export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOpt
     'executable',
     'description',
     'version',
+    'logo',
     'logoPath',
     'styles',
     'missingCommandPolicy',
@@ -171,6 +180,7 @@ export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOpt
     executable: optionalString(rawOptions, 'executable'),
     description: optionalString(rawOptions, 'description'),
     version: optionalString(rawOptions, 'version'),
+    logo: optionalString(rawOptions, 'logo'),
     logoPath: optionalString(rawOptions, 'logoPath'),
     styles: resolveStyles(styles),
     missingCommandPolicy: normalizeMissingCommandPolicy(missingCommandPolicy),
@@ -319,6 +329,6 @@ export function getAppInfo(
     title: options.name ?? packageInfo.name ?? '',
     description: options.description ?? packageInfo.description ?? '',
     version: options.version ?? (packageInfo.version ? 'v' + packageInfo.version : ''),
-    logo: loadLogo(options.logoPath),
+    logo: options.logo !== undefined ? cleanLogo(options.logo) : loadLogo(options.logoPath),
   };
 }
