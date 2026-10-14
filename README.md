@@ -425,26 +425,6 @@ These go in the first argument to `talentedArgs()`:
 
 We look for the nearest readable `package.json` above your app's script. That's where the name, description, and version come from unless you give them yourself. A version you pass in is shown exactly as you wrote it.
 
-To provide a logo directly, pass its text in `logo`:
-
-```typescript
-const program = talentedArgs(
-  {
-    name: 'My app',
-    logo: `
-      +--------+
-      | MY APP |
-      +--------+
-    `,
-  },
-  ta => ({ verbose: ta.flag('--verbose', 'Print more details') })
-);
-```
-
-The logo appears in help and the interactive editor. Both inputs use the same cleanup. Terminal escape codes, shared indentation, trailing spaces, and surrounding blank lines are removed. Tabs expand to spaces.
-
-If both are set, `logo` takes precedence and the file is not read. Set `logo: ''` to hide the logo. Omit `logo` or set it to `undefined` to use `logoPath`.
-
 `--help` shows the program's help, and `serve --help` shows help for that command. You can also get the help as a string:
 
 ```typescript
