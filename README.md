@@ -126,6 +126,7 @@ These methods return new descriptors, so they don't change the original. Keep th
 | `.multiple()`        | Values                   | Take several values and give you an array                              |
 | `.positional()`      | Values and lists         | Also take values without the option name                               |
 | `.sensitive()`       | Values and lists         | Hide values on screen and in errors, and don't save them               |
+| `.transient()`       | Values, lists, and flags | Never save the value, and ignore any saved value for it next time      |
 | `.negatable()`       | Flags with a long name   | Also take `--no-<name>`, which sets the flag to `false`                |
 
 Defaults don't go through the converter, so a number needs a numeric default, like `.default(8080)`. Calling `.required()` drops any previous default, and `.default()` replaces a previous requirement. If you want a list, call `.multiple()` before either of them.
@@ -234,7 +235,7 @@ program.parse(['serve']);
 
 When you give a shared option a value, it shows up everywhere you placed it for that run. `.required()` and `.default()` belong to each particular place. In the second parse above, `args.server.port` gets its default, while `args.port` stays missing.
 
-Do things like `.multiple()`, `.positional()`, `.label()`, `.sensitive()`, and `.negatable()` before sharing. Those methods make a different input, so reusing the original alongside the changed one would give you two options with the same name. That's an error when both are available in the same run. Different commands can reuse names, since you only pick one at a time.
+Do things like `.multiple()`, `.positional()`, `.label()`, `.sensitive()`, `.transient()`, and `.negatable()` before sharing. Those methods make a different input, so reusing the original alongside the changed one would give you two options with the same name. That's an error when both are available in the same run. Different commands can reuse names, since you only pick one at a time.
 
 #### Run metadata
 
@@ -373,7 +374,7 @@ Default file locations are:
 
 If `XDG_STATE_HOME` is an absolute path, we use that as the base directory on any platform. `<name>` comes from your app's package name, or the `name` option if there's no package name. We lowercase it and turn characters that don't work in a directory name into hyphens. Programs from the same package share the file, so give them their own paths if you'd like them to remember different things.
 
-We only save what you Run or Copy from the editor. Cancelling doesn't save anything, and a normal command line doesn't read or write remembered values. Sensitive values are never saved. If the file is missing or broken, we start fresh. A failed write won't stop the command from running.
+We only save what you Run or Copy from the editor. Cancelling doesn't save anything, and a normal command line doesn't read or write remembered values. Sensitive and transient values are never saved. A transient value is not restored from an earlier run either, so an old state file that still has it is ignored. If the file is missing or broken, we start fresh. A failed write won't stop the command from running.
 
 If you bring your own store, it gets the raw values under their option names, like `'--host'`. `load()` returns an object with optional `command`, `common`, and `commands` properties:
 
@@ -493,6 +494,10 @@ const program = talentedArgs(
 The guide checks that you defined every property, even the optional ones. You can still add more. The type you get back comes from what you actually defined. The guide doesn't decide which values the user has to give: `.required()` does that, and `.default()` fills in a value when they don't.
 
 ### Release log
+
+#### 0.3.4-beta
+
+- Add `.transient()` to keep an argument out of saved interactive values without masking it.
 
 #### 0.3.3-beta
 

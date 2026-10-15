@@ -67,6 +67,9 @@ export interface IInputSpec {
   /** Mask the value in displays and diagnostics, and exclude it from saved state. */
   readonly sensitive: boolean;
 
+  /** Exclude the value from saved state, and never restore it, without masking it. */
+  readonly transient: boolean;
+
   /** Accept `--no-<name>` to set a flag to `false`. */
   readonly negatable: boolean;
 }
@@ -203,6 +206,14 @@ export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TVal
   }
 
   /**
+   * Never save this value, and ignore any saved value for it from an earlier run.
+   * Unlike `sensitive()`, the value is still shown in the editor, previews, help, and errors.
+   */
+  transient(): ValueArg<TValue, TPresent> {
+    return new ValueArg(withInput(this, { transient: true }));
+  }
+
+  /**
    * Accept a value without its option name, such as `serve 5432` instead of `serve --port 5432`.
    * Only one argument can accept positional values in each active command scope.
    */
@@ -273,6 +284,14 @@ export class ListArg<TItem, TPresent extends boolean = false> extends Arg<TItem[
   }
 
   /**
+   * Never save these values, and ignore any saved values for them from an earlier run.
+   * Unlike `sensitive()`, the values are still shown in the editor, previews, help, and errors.
+   */
+  transient(): ListArg<TItem, TPresent> {
+    return new ListArg(withInput(this, { transient: true }));
+  }
+
+  /**
    * Accept values without the option name, such as `seed users posts`.
    * Only one argument can accept positional values in each active command scope.
    */
@@ -310,6 +329,14 @@ export class FlagArg<TPresent extends boolean = false> extends Arg<boolean, TPre
       );
     }
     return new FlagArg(withInput(this, { negatable: true }));
+  }
+
+  /**
+   * Never save this flag, and ignore any saved value for it from an earlier run.
+   * The flag is still shown and toggled in the editor as usual.
+   */
+  transient(): FlagArg<TPresent> {
+    return new FlagArg(withInput(this, { transient: true }));
   }
 }
 
@@ -645,6 +672,7 @@ function createInput(
     greedy: false,
     positional: false,
     sensitive: false,
+    transient: false,
     negatable: false,
   };
   assertDescription(description, inputDisplayName(input));

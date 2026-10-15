@@ -433,6 +433,19 @@ describe('interactive mode state', () => {
       expect(model.preview()).not.toContain('sk_live');
     });
 
+    it('shows transient values as they are, without masking them', () => {
+      const { model, press, type } = open([], {}, ta => ({
+        note: ta.arg(['--note'], 'Kept out of history, but shown').transient(),
+        nuke: ta.flag(['--nuke'], 'Nuke everything').transient(),
+      }));
+      type('hello');
+      expect(model.tokens()).toEqual(['--note=hello']);
+      expect(model.preview()).toBe('app --note=hello');
+      press('DOWN', ' ');
+      expect(model.tokens()).toEqual(['--note=hello', '--nuke']);
+      expect(model.preview()).toBe('app --note=hello --nuke');
+    });
+
     it('means the same as when typed by hand', () => {
       const { schema, press, type, parsed } = open();
       press('ENTER');

@@ -2,12 +2,13 @@ import libFs from 'node:fs';
 import libOs from 'node:os';
 import libPath from 'node:path';
 
-import { IBuilder } from '../src/descriptors';
+import { IBuilder, IInputSpec, inputDisplayName } from '../src/descriptors';
 import { bindTokens } from '../src/parse';
 import {
   createFileStore,
   defaultRememberPath,
   fileNameOf,
+  recall,
   rememberRun,
   sanitizeRemembered,
 } from '../src/remember';
@@ -125,6 +126,80 @@ describe('rememberRun', () => {
       common: { '--env': 'dev' },
       commands: { serve: { '--host': 'h' } },
     });
+  });
+});
+
+describe('transient arguments', () => {
+  function defineRemember(ta: IBuilder) {
+    const port = ta.arg(['-p', '--port'], 'Port to use', Number);
+    return {
+      port,
+      env: ta.arg(['--env'], 'Environment'),
+      token: ta.arg(['--token'], 'Secret').sensitive(),
+      note: ta.arg(['--note'], 'Shown, but not saved').transient(),
+      hidden: ta.arg(['--hidden'], 'Transient secret').transient().sensitive(),
+      webServer: ta.command('serve', 'Start the backend server', {
+        port: port.required(),
+        host: ta.arg(['--host'], 'Host on which to serve'),
+        nuke: ta.flag(['--nuke'], 'Nuke everything').transient(),
+        tags: ta.arg(['--tag'], 'Tags').multiple().transient(),
+      }),
+    };
+  }
+
+  function bind(tokens: string[]) {
+    const { schema } = compile({}, defineRemember);
+    const outcome = bindTokens(schema, tokens);
+    if (outcome.kind !== 'bound') {
+      throw new Error('Expected tokens that bind');
+    }
+    return { schema, binding: outcome.binding };
+  }
+
+  it('are not saved, while their siblings are', () => {
+    const { schema, binding } = bind([
+      'serve',
+      '-p',
+      '80',
+      '--env',
+      'prod',
+      '--note',
+      'hello',
+      '--hidden',
+      'secret',
+      '--nuke',
+      '--tag',
+      'a',
+      '--tag',
+      'b',
+      '--host',
+      'example.com',
+    ]);
+    expect(rememberRun(schema, {}, binding)).toEqual({
+      command: 'serve',
+      common: { '--port': '80', '--env': 'prod' },
+      commands: { serve: { '--host': 'example.com' } },
+    });
+  });
+
+  it('are not restored from an older state file, while their siblings are', () => {
+    const { schema } = compile({}, defineRemember);
+    const recalled = recall(schema, {
+      command: 'serve',
+      common: { '--port': '80', '--env': 'prod', '--note': 'old', '--hidden': 'old' },
+      commands: { serve: { '--host': 'h', '--nuke': true, '--tag': ['a'] } },
+    });
+    const run = schema.commandsByToken.get('serve');
+    if (!run) {
+      throw new Error('Expected the serve command');
+    }
+    const entriesOf = (values: ReadonlyMap<IInputSpec, unknown>) =>
+      [...values].map(([input, raws]) => [inputDisplayName(input), raws]);
+    expect(entriesOf(recalled.common)).toEqual([
+      ['--port', ['80']],
+      ['--env', ['prod']],
+    ]);
+    expect(entriesOf(recalled.commands.get(run) ?? new Map())).toEqual([['--host', ['h']]]);
   });
 });
 

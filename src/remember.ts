@@ -147,7 +147,10 @@ function recallValues(
   const recalled = new Map<IInputSpec, readonly IRawValue[]>();
   for (const [name, value] of Object.entries(values ?? {})) {
     // Accept every option name so saved values survive a rename that retains an old alias.
-    const input = inputs.find(candidate => inputSpellings(candidate).includes(name));
+    // Transient inputs ignore saved values, including ones left over from an earlier definition.
+    const input = inputs.find(
+      candidate => !candidate.transient && inputSpellings(candidate).includes(name)
+    );
     const raws = input ? rawValuesOf(input, value) : null;
     if (input && raws) {
       recalled.set(input, raws);
@@ -158,7 +161,7 @@ function recallValues(
 
 /**
  * Match saved state to the current definition. Ignore removed commands and options,
- * and values with incompatible types or list lengths.
+ * transient inputs, and values with incompatible types or list lengths.
  * Keep values that fail conversion so the editor can show their validation errors.
  */
 export function recall(schema: ICompiledSchema, remembered: IRemembered): IRecalled {
@@ -200,7 +203,7 @@ function rememberedValueOf(
 /**
  * Build saved state for a submitted or copied command.
  * Replace common values and the selected command's values so cleared fields stay empty.
- * Preserve other commands' values. Exclude sensitive inputs.
+ * Preserve other commands' values. Exclude sensitive and transient inputs.
  */
 export function rememberRun(
   schema: ICompiledSchema,
@@ -210,7 +213,7 @@ export function rememberRun(
   const common: IRememberedValues = {};
   const own: IRememberedValues = {};
   for (const [input, raws] of binding.given) {
-    const value = input.sensitive ? undefined : rememberedValueOf(input, raws);
+    const value = input.sensitive || input.transient ? undefined : rememberedValueOf(input, raws);
     if (value === undefined) {
       continue;
     }
