@@ -411,15 +411,14 @@ describe('interactive mode layout', () => {
     const { layout } = open(defineDemo, { ...TEST_APP_INFO, logo: LOGO });
     const lines = draw(layout(200, 30), 200, 30);
     expect(Math.max(...lines.map(line => line.trimEnd().length))).toBe(85);
-    // Position the logo after the text column, matching help.
-    expect(lines[1]?.indexOf('( o.o )')).toBe(40 + 1 + 1);
+    // Align the logo with the right edge of the panels, matching help.
+    expect(lines[1]?.indexOf('( o.o )')).toBe(85 - 9 + 1);
 
-    // Widen the planned screen to fit the logo beside the title when possible.
-    const wide = { ...TEST_APP_INFO, logo: ['#'.repeat(50)] };
-    expect(planHeader(wide, text, 200, 30)).toMatchObject({
-      logo: 'beside',
-      width: 1 + 40 + 1 + 50 + 1,
-    });
+    // Widen the screen to fit the logo beside the text when possible.
+    const wide = { ...TEST_APP_INFO, logo: ['#'.repeat(60)] };
+    const wideLines = draw(open(defineDemo, wide).layout(200, 30), 200, 30);
+    expect(wideLines[0]).toBe(' '.repeat(30 + 3) + '#'.repeat(60));
+    expect(planHeader(wide, text, 30 + 3 + 60, 30)).toMatchObject({ logo: 'beside' });
     expect(planHeader(TEST_APP_INFO, text, 200, 30)).toMatchObject({ logo: 'none', width: 120 });
     // Beyond the side-by-side width limit, move the logo above the title or omit it.
     const wider = { ...TEST_APP_INFO, logo: ['#'.repeat(100)] };

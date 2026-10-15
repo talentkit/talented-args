@@ -1,4 +1,4 @@
-import { BANNER_TEXT_WIDTH, FALLBACK_WIDTH, IBannerLayout, layoutBanner } from './display';
+import { FALLBACK_WIDTH, IBannerLayout, layoutBanner, preferredBannerWidth } from './display';
 import { IAppInfo } from './options';
 import { IResolvedStyles, ITextAttr, PLAIN_ATTR } from './styling';
 import { ITextTools, padEnd } from './tools';
@@ -461,18 +461,11 @@ function preferredWidth(model: TuiModel, appInfo: IAppInfo, text: ITextTools): n
   const commandsWidth =
     model.entries.length > 1 ? commandPanelWidth(model, text, MAX_SCREEN_WIDTH) : 0;
   const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
-  const textWidth = Math.min(
-    appInfo.logo.length ? BANNER_TEXT_WIDTH : 60,
-    Math.max(
-      text.width(appInfo.title),
-      text.width(appInfo.description) + 2,
-      text.width(appInfo.version) + 2
-    )
+  // A logo too wide for the editor is left out, and should not widen it.
+  const bannerWidth = preferredBannerWidth(
+    logoWidth <= MAX_SCREEN_WIDTH ? appInfo : { ...appInfo, logo: [] },
+    text
   );
-  const bannerWidth =
-    appInfo.logo.length && logoWidth <= MAX_SCREEN_WIDTH
-      ? Math.max(textWidth + 1 + logoWidth, logoWidth)
-      : textWidth;
   return Math.min(
     MAX_SCREEN_WIDTH,
     Math.max(
@@ -754,11 +747,8 @@ export function planHeader(
   });
 
   if (info.logo.length) {
-    const besideWidth = Math.min(
-      width,
-      MAX_SCREEN_WIDTH,
-      Math.max(FALLBACK_WIDTH, 1 + BANNER_TEXT_WIDTH + 1 + logoWidth + 1)
-    );
+    // Span the whole editor, so the logo lines up with the right edge of the panels.
+    const besideWidth = Math.min(width, MAX_SCREEN_WIDTH);
     const beside = withGap(layoutBanner(info, text, besideWidth));
     if (
       beside.logo === 'beside' &&

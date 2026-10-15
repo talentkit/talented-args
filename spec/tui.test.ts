@@ -235,8 +235,9 @@ describe('interactive mode screen', () => {
       });
       const face = t.find('( o.o )');
       expect(face.look).toEqual({ ...PLAIN, color: BRIGHT_CYAN });
-      // Position the logo immediately after the banner text column, matching help.
-      expect(face.x - t.find('Cat').x).toBe(40 + 1 + 1);
+      // Align the logo with the right edge of the panels, matching help.
+      const panelsEnd = t.lines()[t.find('Commands').y]?.length;
+      expect(face.x - 1 + 9).toBe(panelsEnd);
       expect(face.y).toBe(t.find('Cat').y);
     });
 

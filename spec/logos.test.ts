@@ -2,7 +2,7 @@ import libFs from 'node:fs';
 import libPath from 'node:path';
 
 import { IBuilder } from '../src/descriptors';
-import { IDisplayContext, renderBanner } from '../src/display';
+import { IDisplayContext, renderHelp } from '../src/display';
 import { IAppInfo, getAppInfo, normalizeAndValidateOptions } from '../src/options';
 import { bindTokens } from '../src/parse';
 import { createStyleSpecPainter, paintNothing } from '../src/styling';
@@ -77,6 +77,12 @@ function helpContext(appInfo: IAppInfo, width: number): IDisplayContext {
     text,
     width,
   };
+}
+
+/** Banner lines at the top of the help screen. */
+function helpBanner(appInfo: IAppInfo, width: number): string[] {
+  const help = renderHelp(helpContext(appInfo, width), null);
+  return help.slice(0, help.indexOf('\nUsage\n')).trimEnd().split('\n');
 }
 
 function openScreen(appInfo: IAppInfo) {
@@ -193,7 +199,7 @@ describe.each(LOGO_FILES)('logo %s', file => {
   });
 
   it.each(HELP_WIDTHS)('fits help at %i columns, whole or not at all', width => {
-    const lines = renderBanner(helpContext(appInfo, width));
+    const lines = helpBanner(appInfo, width);
     expect(Math.max(0, ...lines.map(line => text.width(line)))).toBeLessThanOrEqual(width);
     expect(logoShownIn(lines, logo)).toBe(logo.length > 0 && logoWidth <= width);
   });
@@ -245,7 +251,7 @@ describe.each(LOGO_FILES)('logo %s', file => {
     ).map(
       ([width, height]) => `--- ${width}x${height}\n${draw(layout(width, height), width, height)}`
     );
-    const help = `--- help at 80\n${renderBanner(helpContext(appInfo, 80)).join('\n')}`;
+    const help = `--- help at 80\n${helpBanner(appInfo, 80).join('\n')}`;
     expect(['', help, ...screens, ''].join('\n')).toMatchSnapshot();
   });
 });

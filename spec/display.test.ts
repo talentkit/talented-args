@@ -222,19 +222,27 @@ describe('banner', () => {
 
   it('puts the logo next to the text when there is room', () => {
     const lines = renderBanner(context(80));
-    // Place the logo on the first row and the title on the second.
+    // Place the logo on the first row and the title on the second,
+    // with the logo at the right edge and the text filling the space up to it.
     expect(lines).toEqual([
-      '                                             _         _',
-      'My awesome app with commands                / \\  _   _| |_',
-      '                                           / _ \\| | | | __|',
-      '  This is just an app to test out some    / ___ \\ |_| | |_',
-      '  things.                                /_/   \\_\\__,_|\\__|',
-      '  Also commands.',
+      '                                                                  _         _',
+      'My awesome app with commands                                     / \\  _   _| |_',
+      '                                                                / _ \\| | | | __|',
+      '  This is just an app to test out some things.                 / ___ \\ |_| | |_',
+      '  Also commands.                                              /_/   \\_\\__,_|\\__|',
       '',
       '  Not overly serious TBH.',
       '',
       '  v123',
     ]);
+  });
+
+  it('keeps the logo next to the text in help, however wide the screen', () => {
+    for (const width of [80, 120, 200]) {
+      const lines = renderHelp(context(width), null).split('\n');
+      // Place the logo right after the longest description line.
+      expect(lines[3]).toBe(`  This is just an app to test out some things.   ${LOGO[3]}`);
+    }
   });
 
   it('stacks them when the screen is narrow, and drops a logo that would wrap', () => {
@@ -267,8 +275,8 @@ describe('banner', () => {
       })
     );
     const logoLine = wide.find(line => line.includes('[logo]')) ?? '';
-    // Align the logo column independently of the lengths of the title and description.
-    expect(text.width(logoLine.slice(0, logoLine.indexOf('[logo]')))).toBe(41);
+    // Align the logo with the right edge independently of the lengths of the title and description.
+    expect(text.width(logoLine.slice(0, logoLine.indexOf('[logo]')))).toBe(60 - 6);
   });
 });
 

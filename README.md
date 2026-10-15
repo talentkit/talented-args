@@ -494,6 +494,10 @@ The guide checks that you defined every property, even the optional ones. You ca
 
 ### Release log
 
+#### 0.3.3-beta
+
+- Change the logo alignment in TUI and CLI mode to look nicer.
+
 #### 0.3.2-beta
 
 - Add `logo` to provide logo text directly, with precedence over `logoPath`.

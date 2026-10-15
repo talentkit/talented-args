@@ -37,12 +37,11 @@ Common options
 `;
 
 exports[`help lays out narrow and wide screens differently: wide 1`] = `
-"                                             _         _
-My awesome app with commands                / \\  _   _| |_
-                                           / _ \\| | | | __|
-  This is just an app to test out some    / ___ \\ |_| | |_
-  things.                                /_/   \\_\\__,_|\\__|
-  Also commands.
+"                                                     _         _
+My awesome app with commands                        / \\  _   _| |_
+                                                   / _ \\| | | | __|
+  This is just an app to test out some things.    / ___ \\ |_| | |_
+  Also commands.                                 /_/   \\_\\__,_|\\__|
 
   Not overly serious TBH.
 
@@ -75,12 +74,11 @@ Common options
 `;
 
 exports[`help marks what is what with styles 1`] = `
-"                                         <cyan>    _         _</>
-<bold+underline>My awesome app with commands</>             <cyan>   / \\  _   _| |_</>
-                                         <cyan>  / _ \\| | | | __|</>
-  This is just an app to test out some   <cyan> / ___ \\ |_| | |_</>
-  things.                                <cyan>/_/   \\_\\__,_|\\__|</>
-  Also commands.
+"                                                 <cyan>    _         _</>
+<bold+underline>My awesome app with commands</>                     <cyan>   / \\  _   _| |_</>
+                                                 <cyan>  / _ \\| | | | __|</>
+  This is just an app to test out some things.   <cyan> / ___ \\ |_| | |_</>
+  Also commands.                                 <cyan>/_/   \\_\\__,_|\\__|</>
 
   Not overly serious TBH.
 
@@ -110,12 +108,11 @@ exports[`help marks what is what with styles 1`] = `
 `;
 
 exports[`help shows a command with its options 1`] = `
-"                                             _         _
-My awesome app with commands                / \\  _   _| |_
-                                           / _ \\| | | | __|
-  This is just an app to test out some    / ___ \\ |_| | |_
-  things.                                /_/   \\_\\__,_|\\__|
-  Also commands.
+"                                                     _         _
+My awesome app with commands                        / \\  _   _| |_
+                                                   / _ \\| | | | __|
+  This is just an app to test out some things.    / ___ \\ |_| | |_
+  Also commands.                                 /_/   \\_\\__,_|\\__|
 
   Not overly serious TBH.
 
@@ -146,12 +143,11 @@ Common options
 `;
 
 exports[`help shows a command with its options 2`] = `
-"                                             _         _
-My awesome app with commands                / \\  _   _| |_
-                                           / _ \\| | | | __|
-  This is just an app to test out some    / ___ \\ |_| | |_
-  things.                                /_/   \\_\\__,_|\\__|
-  Also commands.
+"                                                     _         _
+My awesome app with commands                        / \\  _   _| |_
+                                                   / _ \\| | | | __|
+  This is just an app to test out some things.    / ___ \\ |_| | |_
+  Also commands.                                 /_/   \\_\\__,_|\\__|
 
   Not overly serious TBH.
 
@@ -184,12 +180,11 @@ Common options
 `;
 
 exports[`help shows the program, its commands and the common options 1`] = `
-"                                             _         _
-My awesome app with commands                / \\  _   _| |_
-                                           / _ \\| | | | __|
-  This is just an app to test out some    / ___ \\ |_| | |_
-  things.                                /_/   \\_\\__,_|\\__|
-  Also commands.
+"                                                     _         _
+My awesome app with commands                        / \\  _   _| |_
+                                                   / _ \\| | | | __|
+  This is just an app to test out some things.    / ___ \\ |_| | |_
+  Also commands.                                 /_/   \\_\\__,_|\\__|
 
   Not overly serious TBH.
 

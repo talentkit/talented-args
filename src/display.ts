@@ -24,9 +24,11 @@ export interface IDisplayContext {
 export const FALLBACK_WIDTH = 80;
 
 const INDENT = '  ';
-/** Preferred text column width when the banner includes a logo. */
-export const BANNER_TEXT_WIDTH = 40;
 const BANNER_MIN_TEXT_WIDTH = 28;
+/** Widest banner text column that a layout choosing its own width makes room for. */
+const BANNER_TEXT_WIDTH = 60;
+/** Columns between the banner text and a logo beside it. */
+export const BANNER_LOGO_GAP = 3;
 const COLUMN_GAP = 3;
 
 // *********************************************************************************************************************
@@ -192,8 +194,9 @@ export interface IBannerLayout {
 export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number): IBannerLayout {
   const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
   const showLogo = appInfo.logo.length > 0 && logoWidth <= width;
-  const sideBySide = showLogo && width - logoWidth - 1 >= BANNER_MIN_TEXT_WIDTH;
-  const textWidth = sideBySide ? Math.min(BANNER_TEXT_WIDTH, width - logoWidth - 1) : width;
+  const sideBySide = showLogo && width - logoWidth - BANNER_LOGO_GAP >= BANNER_MIN_TEXT_WIDTH;
+  // Align the logo with the right edge, and let the text fill the space up to it.
+  const textWidth = sideBySide ? width - logoWidth - BANNER_LOGO_GAP : width;
   const part = (x: number, content: string, style: IBannerPart['style']): IBannerPart => ({
     x,
     text: content,
@@ -232,10 +235,25 @@ export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number)
       rows.push(row);
     }
     if (line) {
-      row.push(part(textWidth + 1, line, 'logo'));
+      row.push(part(width - logoWidth, line, 'logo'));
     }
   });
   return { rows, logo: 'beside', textWidth };
+}
+
+/** Banner width that fits the text without needless wrapping, with the logo right after it. */
+export function preferredBannerWidth(appInfo: IAppInfo, text: ITextTools): number {
+  const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
+  const textWidth = Math.min(
+    BANNER_TEXT_WIDTH,
+    Math.max(
+      BANNER_MIN_TEXT_WIDTH,
+      text.width(appInfo.title),
+      ...appInfo.description.split('\n').map(line => text.width(line) + INDENT.length),
+      text.width(appInfo.version) + INDENT.length
+    )
+  );
+  return appInfo.logo.length ? textWidth + BANNER_LOGO_GAP + logoWidth : textWidth;
 }
 
 /** Help banner with title, description, version, and an optional logo on the right. */
@@ -264,7 +282,9 @@ export function renderHelp(context: IDisplayContext, command: ICompiledCommand |
   const { schema, painter, text, executable } = context;
   const active = activeScopeOf(schema, command);
   const hasCommands = schema.commands.length > 0;
-  const lines: string[] = [...renderBanner(context), ''];
+  // Keep the logo next to the text, instead of at the far edge of a wide terminal.
+  const bannerWidth = Math.min(context.width, preferredBannerWidth(context.appInfo, text));
+  const lines: string[] = [...renderBanner({ ...context, width: bannerWidth }), ''];
 
   const positional = active.positional
     ? ` ${positionalUsage(
