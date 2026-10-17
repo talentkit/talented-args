@@ -2,8 +2,19 @@ import { ICompiledCommand, ICompiledSchema, activeScopeOf, inputPolicy } from '.
 import { IInputSpec, inputDisplayName } from './descriptors';
 import { IUsageIssue } from './errors';
 import { IAppInfo } from './options';
-import { IStyleSpecPainter } from './styling';
-import { ITextTools, padEnd } from './tools';
+import {
+  IBlock,
+  IBlockGroup,
+  ICustomization,
+  IRowContent,
+  ISectionType,
+  formatSection,
+  formatters,
+  groupBlocks,
+  joinGroups,
+} from './sections';
+import { IStyleSpecKey, IStyleSpecPainter } from './styling';
+import { ITextTools } from './tools';
 
 /** Program metadata, schema, styling, and text tools used to render help. */
 export interface IDisplayContext {
@@ -18,6 +29,8 @@ export interface IDisplayContext {
 
   /** Available width in terminal columns. */
   readonly width: number;
+
+  readonly customization?: ICustomization | undefined;
 }
 
 /** Fallback help width when terminal dimensions are unavailable. */
@@ -65,59 +78,51 @@ function positionalUsage(input: IInputSpec, required: boolean): string {
 
 // *********************************************************************************************************************
 
-interface IRow {
-  /** Unstyled left column text, used to measure its width. */
-  readonly left: string;
-  readonly leftStyled: string;
-  readonly right: string;
+/** Styling of rows the library made itself. Rows from `formatSection` use the default styles. */
+interface IRowLook {
+  /** Name with its styles already applied. */
+  readonly nameStyled?: string;
+  readonly descriptionStyle?: IStyleSpecKey;
 }
 
-function renderRows(rows: readonly IRow[], context: IDisplayContext): string[] {
-  const { text } = context;
-  const available = Math.max(20, context.width - INDENT.length);
-  const widestLeft = Math.max(0, ...rows.map(row => text.width(row.left)));
-  const leftWidth = Math.min(widestLeft, Math.max(12, Math.floor(available * 0.45)));
-  const rightWidth = Math.max(10, available - leftWidth - COLUMN_GAP);
-  const rightIndent = ' '.repeat(leftWidth + COLUMN_GAP);
+const ROW_LOOKS = new WeakMap<IRowContent, IRowLook>();
 
-  const lines: string[] = [];
-  for (const row of rows) {
-    const rightLines = row.right ? text.wrap(row.right, rightWidth) : [];
-    const leftPadding = ' '.repeat(Math.max(0, leftWidth - text.width(row.left)));
-
-    if (text.width(row.left) > leftWidth) {
-      // Place the description below option names that exceed the left column width.
-      lines.push(row.leftStyled, ...rightLines.map(line => rightIndent + line));
-      continue;
-    }
-
-    const [firstLine, ...otherLines] = rightLines;
-    lines.push(
-      firstLine === undefined
-        ? row.leftStyled
-        : row.leftStyled + leftPadding + ' '.repeat(COLUMN_GAP) + firstLine,
-      ...otherLines.map(line => rightIndent + line)
-    );
-  }
-  return lines;
+function styledRow(name: string, description: string, look: IRowLook): IRowContent {
+  const row = formatters.row(name, description);
+  ROW_LOOKS.set(row, look);
+  return row;
 }
 
 function inputRow(
   context: IDisplayContext,
   command: ICompiledCommand | null,
   input: IInputSpec
-): IRow {
+): IRowContent {
   const { painter } = context;
   const active = activeScopeOf(context.schema, command);
   const negated = (name: string) => active.negations.get(`no-${name}`) === input;
+  const policy = inputPolicy(context.schema, command, input);
+  const description = input.description.trim();
+
+  if (input.rest) {
+    // Rest values are never given with the option name, so show them like the usage line does.
+    const usage = positionalUsage(input, policy.required);
+    const notes = ['everything after the command'];
+    if (policy.required) {
+      notes.push('required');
+    }
+    return styledRow(usage, [description, `(${notes.join(', ')})`].filter(Boolean).join(' '), {
+      nameStyled: painter.option_name(usage),
+    });
+  }
 
   const spellings = [
     ...input.aliases.map(alias => `-${alias}`),
     ...input.names.map(name => (negated(name) ? `--[no-]${name}` : `--${name}`)),
   ];
-  const label = input.kind === 'value' ? inputValueLabel(input) : '';
+  const valueLabel = input.kind === 'value' ? inputValueLabel(input) : '';
+  const label = valueLabel && input.preset !== null ? `[${valueLabel}]` : valueLabel;
 
-  const policy = inputPolicy(context.schema, command, input);
   const notes: string[] = [];
   if (input.positional) {
     notes.push(
@@ -132,48 +137,139 @@ function inputRow(
   if (defaultText !== null && input.kind === 'value') {
     notes.push(`default: ${defaultText}`);
   }
+  if (input.preset !== null && !input.sensitive) {
+    notes.push(`without a value: ${formatDefault(input.preset) ?? ''}`);
+  }
 
-  const description = input.description.trim();
   const noteText = notes.length ? `(${notes.join(', ')})` : '';
 
-  return {
-    left: spellings.join(', ') + (label ? ` ${label}` : ''),
-    leftStyled:
-      spellings.map(painter.option_name).join(', ') +
-      (label ? ` ${painter.option_label(label)}` : ''),
-    right: [description, noteText].filter(Boolean).join(description.includes('\n') ? '\n' : ' '),
-  };
+  return styledRow(
+    spellings.join(', ') + (label ? ` ${label}` : ''),
+    [description, noteText].filter(Boolean).join(description.includes('\n') ? '\n' : ' '),
+    {
+      nameStyled:
+        spellings.map(painter.option_name).join(', ') +
+        (label ? ` ${painter.option_label(label)}` : ''),
+    }
+  );
 }
 
-function builtinRows(context: IDisplayContext): IRow[] {
+function builtinRows(context: IDisplayContext): IRowContent[] {
   const { painter } = context;
   return [
-    {
-      left: '-h, --help',
-      leftStyled: `${painter.option_name('-h')}, ${painter.option_name('--help')}`,
-      right: 'Show help',
-    },
-    {
-      left: '--[no-]interactive',
-      leftStyled: painter.option_name('--[no-]interactive'),
-      right: 'Open the interactive mode, or never open it',
-    },
+    styledRow('-h, --help', 'Show help', {
+      nameStyled: `${painter.option_name('-h')}, ${painter.option_name('--help')}`,
+    }),
+    styledRow('--[no-]interactive', 'Open the interactive mode, or never open it', {
+      nameStyled: painter.option_name('--[no-]interactive'),
+    }),
   ];
 }
 
-/** Wrap unstyled lines to fit the available width after indentation. */
-function wrapPlain(context: IDisplayContext, lines: readonly string[]): string[] {
-  const width = Math.max(20, context.width - INDENT.length);
-  return lines.flatMap(line => (line ? context.text.wrap(line, width) : ['']));
+// *********************************************************************************************************************
+
+/** One piece of a laid out line of section content. */
+export interface IContentPart {
+  readonly x: number;
+  readonly text: string;
+  readonly style: 'section_title' | 'text' | 'raw' | 'row_name' | 'row_description';
+
+  /** Row the part comes from, or `null` for titles and text. */
+  readonly row: IRowContent | null;
 }
 
-function section(context: IDisplayContext, title: string, lines: readonly string[]): string[] {
-  return [
-    context.painter.section_title(title),
-    '',
-    ...lines.map(line => (line ? INDENT + line : line)),
-    '',
-  ];
+export type IContentLine = readonly IContentPart[];
+
+/**
+ * Arrange a title, text, or rows in lines that fit `width`.
+ * Titles start at the left edge, everything else at `indent`. Banners are left to the caller.
+ */
+export function layoutGroup(
+  group: Exclude<IBlockGroup, { kind: 'banner' }>,
+  text: ITextTools,
+  width: number,
+  indent: number
+): IContentLine[] {
+  const part = (
+    x: number,
+    content: string,
+    style: IContentPart['style'],
+    row: IRowContent | null = null
+  ): IContentPart => ({ x, text: content, style, row });
+
+  if (group.kind === 'raw') {
+    return group.text.split('\n').map(line => [part(0, line, 'raw')]);
+  }
+  if (group.kind === 'title') {
+    return text.wrap(group.text, Math.max(1, width)).map(line => [part(0, line, 'section_title')]);
+  }
+  const available = Math.max(20, width - indent);
+  if (group.kind === 'text') {
+    return text.wrap(group.text, available).map(line => (line ? [part(indent, line, 'text')] : []));
+  }
+
+  const widestName = Math.max(0, ...group.rows.map(row => text.width(row.name)));
+  const nameWidth = Math.min(widestName, Math.max(12, Math.floor(available * 0.45)));
+  const descriptionWidth = Math.max(10, available - nameWidth - COLUMN_GAP);
+  const descriptionX = indent + nameWidth + COLUMN_GAP;
+
+  const lines: IContentLine[] = [];
+  for (const row of group.rows) {
+    const descriptions = row.description ? text.wrap(row.description, descriptionWidth) : [];
+    const name = part(indent, row.name, 'row_name', row);
+    const describe = (line: string) => part(descriptionX, line, 'row_description', row);
+    if (text.width(row.name) > nameWidth) {
+      // Place the description below names that exceed the left column width.
+      lines.push([name], ...descriptions.map(line => [describe(line)]));
+      continue;
+    }
+    const [first, ...others] = descriptions;
+    lines.push(
+      first === undefined ? [name] : [name, describe(first)],
+      ...others.map(line => [describe(line)])
+    );
+  }
+  return lines;
+}
+
+/** Paint laid out lines for help, keeping the styles of rows the library made. */
+function paintLines(context: IDisplayContext, lines: readonly IContentLine[]): string[] {
+  const { painter, text } = context;
+  const paintPart = (part: IContentPart): string => {
+    const look = part.row ? ROW_LOOKS.get(part.row) : undefined;
+    switch (part.style) {
+      case 'section_title':
+        return painter.section_title(part.text);
+      case 'text':
+      case 'raw':
+        return part.text;
+      case 'row_name':
+        return look?.nameStyled ?? painter.command_name(part.text);
+      case 'row_description':
+        return look?.descriptionStyle ? painter[look.descriptionStyle](part.text) : part.text;
+    }
+  };
+  return lines.map(line => {
+    let column = 0;
+    return line
+      .map(part => {
+        const padding = ' '.repeat(Math.max(0, part.x - column));
+        column = part.x + text.width(part.text);
+        return padding + paintPart(part);
+      })
+      .join('');
+  });
+}
+
+/** Render one title, text, raw text, table or banner for help. */
+function renderGroup(context: IDisplayContext, group: IBlockGroup): string[] {
+  const { text, width } = context;
+  if (group.kind === 'banner') {
+    // Keep the logo next to the text, instead of at the far edge of a wide terminal.
+    const bannerWidth = Math.min(width, preferredBannerWidth(context.appInfo, text));
+    return renderBanner({ ...context, width: bannerWidth });
+  }
+  return paintLines(context, layoutGroup(group, text, width, INDENT.length));
 }
 
 // *********************************************************************************************************************
@@ -277,91 +373,97 @@ export function renderBanner(context: IDisplayContext): string[] {
   });
 }
 
-/** Render help for the program when `command` is `null`, or for the selected command otherwise. */
-export function renderHelp(context: IDisplayContext, command: ICompiledCommand | null): string {
-  const { schema, painter, text, executable } = context;
+/** Sections of help for the program when `command` is `null`, or for the selected command otherwise. */
+function helpSections(
+  context: IDisplayContext,
+  command: ICompiledCommand | null
+): [ISectionType, IBlock[]][] {
+  const { schema, executable } = context;
+  const { title, text } = formatters;
   const active = activeScopeOf(schema, command);
   const hasCommands = schema.commands.length > 0;
-  // Keep the logo next to the text, instead of at the far edge of a wide terminal.
-  const bannerWidth = Math.min(context.width, preferredBannerWidth(context.appInfo, text));
-  const lines: string[] = [...renderBanner({ ...context, width: bannerWidth }), ''];
-
   const positional = active.positional
     ? ` ${positionalUsage(
         active.positional,
         inputPolicy(schema, command, active.positional).required
       )}`
     : '';
+  const commonOptions: IBlock[] = [
+    title(hasCommands ? 'Common options' : 'Options'),
+    ...active.commonInputs.map(input => inputRow(context, command, input)),
+    ...builtinRows(context),
+  ];
+  const header: IBlock[] = [formatters.banner()];
 
   if (command) {
-    lines.push(
-      ...section(context, `Command: ${command.token}`, wrapPlain(context, [command.details])),
-      ...section(
-        context,
-        'Usage',
-        wrapPlain(context, [`$ ${executable} ${command.token} [options]${positional}`])
-      )
-    );
-    if (active.commandInputs.length) {
-      lines.push(
-        ...section(
-          context,
-          'Command options',
-          renderRows(
-            active.commandInputs.map(input => inputRow(context, command, input)),
-            context
-          )
-        )
-      );
-    }
-  } else if (hasCommands) {
-    const usage = [`$ ${executable} [common options] <command> [command options]`];
-    if (schema.rootRunnable) {
-      usage.push(`$ ${executable} [common options]${positional}`);
-    }
-    const commandNameWidth = Math.max(...schema.commands.map(c => text.width(c.token)));
-    lines.push(
-      ...section(context, 'Usage', wrapPlain(context, usage)),
-      ...section(context, 'Commands', [
-        ...renderRows(
-          schema.commands.map(({ token, summary }) => ({
-            left: padEnd(token, commandNameWidth, text),
-            leftStyled:
-              painter.command_name(token) + ' '.repeat(commandNameWidth - text.width(token)),
-            right: painter.command_summary(summary),
-          })),
-          context
-        ),
-        '',
-        ...wrapPlain(context, [
-          `Run "${executable} <command> --help" to see the options of a command.`,
-        ]),
-      ])
-    );
-  } else {
-    lines.push(
-      ...section(context, 'Usage', wrapPlain(context, [`$ ${executable} [options]${positional}`]))
-    );
+    // Options of a command with a rest input go before it, since everything after it is passed on.
+    const usage = command.rest
+      ? `$ ${executable} [common options] ${command.token}${positional}`
+      : `$ ${executable} ${command.token} [options]${positional}`;
+    const commandOptions: IBlock[] = active.commandInputs.length
+      ? [
+          title(command.rest ? 'Command arguments' : 'Command options'),
+          ...active.commandInputs.map(input => inputRow(context, command, input)),
+        ]
+      : [];
+    return [
+      ['header', header],
+      ['command', [title(`Command: ${command.token}`), text(command.details)]],
+      ['usage', [title('Usage'), text(usage)]],
+      ['command_options', commandOptions],
+      ['common_options', commonOptions],
+      ['footer', []],
+    ];
   }
 
-  lines.push(
-    ...section(
-      context,
-      hasCommands ? 'Common options' : 'Options',
-      renderRows(
-        [
-          ...active.commonInputs.map(input => inputRow(context, command, input)),
-          ...builtinRows(context),
-        ],
-        context
-      )
+  if (!hasCommands) {
+    return [
+      ['header', header],
+      ['usage', [title('Usage'), text(`$ ${executable} [options]${positional}`)]],
+      ['common_options', commonOptions],
+      ['footer', []],
+    ];
+  }
+
+  const usage = [`$ ${executable} [common options] <command> [command options]`];
+  if (schema.rootRunnable) {
+    usage.push(`$ ${executable} [common options]${positional}`);
+  }
+  const { painter } = context;
+  return [
+    ['header', header],
+    ['usage', [title('Usage'), text(usage.join('\n'))]],
+    [
+      'commands',
+      [
+        title('Commands'),
+        ...schema.commands.map(({ token, summary }) =>
+          styledRow(token, summary, {
+            nameStyled: painter.command_name(token),
+            descriptionStyle: 'command_summary',
+          })
+        ),
+        text(`Run "${executable} <command> --help" to see the options of a command.`),
+      ],
+    ],
+    ['common_options', commonOptions],
+    ['footer', []],
+  ];
+}
+
+/** Render help for the program when `command` is `null`, or for the selected command otherwise. */
+export function renderHelp(context: IDisplayContext, command: ICompiledCommand | null): string {
+  // Group each section on its own, so rows of neighbouring sections don't share columns.
+  const groups = helpSections(context, command).flatMap(([type, blocks]) =>
+    groupBlocks(
+      formatSection(context.customization ?? {}, blocks, {
+        type,
+        command: command?.token ?? null,
+        interactive: false,
+      })
     )
   );
-
-  while (lines.length && !lines[lines.length - 1]) {
-    lines.pop();
-  }
-  return lines.join('\n');
+  return joinGroups(groups, group => renderGroup(context, group), '').join('\n');
 }
 
 /** Render usage issues and a help hint. */

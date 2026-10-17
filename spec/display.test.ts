@@ -8,6 +8,7 @@ import {
   renderIssues,
 } from '../src/display';
 import { IAppInfo } from '../src/options';
+import { IFormatSection, formatters } from '../src/sections';
 import { IPaint, createStyleSpecPainter, paintNothing, resolveStyles } from '../src/styling';
 import { createPaint, createTextTools, openTerminal } from '../src/terminal';
 import { compile, createFakeInput, createFakeOutput } from './test_tools';
@@ -326,5 +327,157 @@ describe('logo file', () => {
     expect(() => missing.help()).toThrow(/can't read the logo from "\/nonexistent\/logo.txt"/);
     // Parsing alone must not attempt to load the logo file.
     expect(missing.parse([])).toMatchObject({ kind: 'parsed' });
+  });
+});
+
+describe('help for the newer kinds of input', () => {
+  const wrapper = compile({ missingCommandPolicy: 'none' }, ta => ({
+    fake: ta.arg('--fake', 'Pretend').label('scenario').preset('basic'),
+    ssh: ta.command('ssh', 'Run through ssh', {
+      args: ta.rest('--ssh-args', 'Arguments for ssh').required(),
+    }),
+  }));
+  const help = (command: string | null) =>
+    renderHelp(
+      context(FALLBACK_WIDTH, { schema: wrapper.schema }),
+      command === null ? null : wrapper.schema.commandsByToken.get(command) ?? null
+    );
+
+  it('shows an optional value in brackets, with the preset', () => {
+    expect(help(null)).toContain('  --fake [scenario]    Pretend (without a value: basic)\n');
+  });
+
+  it('shows a rest input as what comes after the command', () => {
+    const text = help('ssh');
+    expect(text).toContain('Usage\n\n  $ my-app [common options] ssh <ssh-args...>\n');
+    expect(text).toContain(
+      'Command arguments\n\n  <ssh-args...>   Arguments for ssh (everything after the command, required)\n'
+    );
+  });
+});
+
+describe('formatSection', () => {
+  const format = (formatSection: IFormatSection, command: string | null = null) =>
+    renderHelp(
+      context(FALLBACK_WIDTH, { customization: { formatSection } }),
+      command === null ? null : compiled.schema.commandsByToken.get(command) ?? null
+    );
+
+  it('sees each section of the help it is asked for', () => {
+    const seen: string[] = [];
+    format((content, { type, command, interactive }) => {
+      seen.push(`${type}:${String(command)}:${String(interactive)}:${content.length}`);
+    });
+    format((_content, { type, command }) => {
+      seen.push(`${type}:${String(command)}`);
+    }, 'foo');
+    expect(seen).toEqual([
+      'header:null:false:1',
+      'usage:null:false:2',
+      'commands:null:false:4',
+      'common_options:null:false:5',
+      'footer:null:false:0',
+      'header:foo',
+      'command:foo',
+      'usage:foo',
+      'command_options:foo',
+      'common_options:foo',
+      'footer:foo',
+    ]);
+  });
+
+  it('adds sections, with rows next to each other lined up', () => {
+    const text = format((content, { type }) => {
+      if (type === 'footer') {
+        content.push(
+          formatters.title('Examples'),
+          formatters.text('Some text first.\n  An indented line.'),
+          formatters.row('my-app foo 3', 'Do it three times'),
+          formatters.row('my-app bar --target x', 'Bar x')
+        );
+      }
+    });
+    expect(text.split('\n').slice(-9)).toEqual([
+      '  --[no-]interactive   Open the interactive mode, or never open it',
+      '',
+      'Examples',
+      '',
+      '  Some text first.',
+      '    An indented line.',
+      '',
+      '  my-app foo 3            Do it three times',
+      '  my-app bar --target x   Bar x',
+    ]);
+  });
+
+  it('shows strings exactly as they are, without blank lines around them', () => {
+    const long = `${'x'.repeat(120)}   `;
+    const colored = '\u001b[31mred\u001b[0m';
+    const text = format((content, { type }) => {
+      if (type === 'common_options') {
+        content.push('Right under the options', long);
+      }
+      if (type === 'footer') {
+        content.push('', colored, '  ');
+      }
+    });
+    expect(text.split('\n').slice(-6)).toEqual([
+      '  --[no-]interactive   Open the interactive mode, or never open it',
+      'Right under the options',
+      long,
+      '',
+      colored,
+      '  ',
+    ]);
+  });
+
+  it('can replace or leave out a section', () => {
+    const text = format((content, { type }) => {
+      if (type === 'header') {
+        return [formatters.text('Just text')];
+      }
+      if (type === 'commands' || type === 'common_options') {
+        return [];
+      }
+      if (type === 'usage') {
+        content.unshift(formatters.text('Before the usage title'));
+      }
+      return undefined;
+    });
+    expect(text.split('\n')).toEqual([
+      '  Just text',
+      '',
+      '  Before the usage title',
+      '',
+      'Usage',
+      '',
+      '  $ my-app [common options] <command> [command options]',
+    ]);
+  });
+
+  it('keeps the styles of rows it made, and styles new ones as command names', () => {
+    const painter = createStyleSpecPainter(compiled.styles, tagPaint);
+    const text = renderHelp(
+      context(FALLBACK_WIDTH, {
+        painter,
+        customization: {
+          formatSection: (content, { type }) => {
+            if (type === 'common_options') {
+              content.push(formatters.row('new-row', 'Added'));
+            }
+          },
+        },
+      }),
+      null
+    );
+    expect(text).toContain(`${painter.option_name('-v')}, ${painter.option_name('--verbose')}`);
+    expect(text).toContain(`${painter.command_name('new-row')}`);
+  });
+
+  it('only takes content made by formatters, or strings', () => {
+    expect(() => format(() => [{ kind: 'nope' } as never])).toThrow(
+      /formatSection gave the "header" section something that isn't a string or made by formatters/
+    );
+    expect(() => format(() => 'text' as never)).toThrow(/formatSection must return an array/);
   });
 });

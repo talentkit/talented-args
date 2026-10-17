@@ -67,6 +67,9 @@ export interface ICompiledCommand {
   readonly details: string;
   readonly scope: IScope;
   readonly active: IActiveScope;
+
+  /** Input that takes everything after the command token, or `null` if the command parses its arguments. */
+  readonly rest: IInputSpec | null;
 }
 
 export interface ICompiledSchema {
@@ -281,6 +284,14 @@ export function compileSchema(shape: unknown, options: INormalizedOptions): ICom
   walkShape(shape, [], '', rootDraft, commandDrafts, [shape]);
 
   const root = finishScope(rootDraft);
+  const rootRest = root.inputs.find(input => input.rest);
+  if (rootRest) {
+    throw new DefinitionError(
+      `${inputDisplayName(
+        rootRest
+      )} is a ta.rest(), which takes what comes after a command name. Place it in a command`
+    );
+  }
   const rootActive = buildActiveScope(root, null, 'outside of commands');
 
   const commands: ICompiledCommand[] = [];
@@ -295,6 +306,20 @@ export function compileSchema(shape: unknown, options: INormalizedOptions): ICom
     const scopeDraft: IScopeDraft = { placements: [], groups: [], metas: [] };
     walkShape(draft.shape, [], where, scopeDraft, null, [draft.shape]);
     const scope = finishScope(scopeDraft);
+    const active = buildActiveScope(root, scope, `for command "${draft.token}"`);
+
+    const rest = active.positional?.rest ? active.positional : null;
+    // Everything after the command token goes to the rest input, so options of the command
+    // itself could never be given. Shared common options still work before the command.
+    const unreachable = scope.inputs.filter(
+      input => input !== rest && !root.inputs.includes(input)
+    );
+    if (rest && unreachable.length) {
+      throw new DefinitionError(
+        `command "${draft.token}" takes everything after its name with ta.rest(), ` +
+          `so it can't have options of its own: ${quoteList(unreachable.map(inputDisplayName))}`
+      );
+    }
 
     const command: ICompiledCommand = {
       key: draft.key,
@@ -302,7 +327,8 @@ export function compileSchema(shape: unknown, options: INormalizedOptions): ICom
       summary: draft.summary,
       details: draft.details,
       scope,
-      active: buildActiveScope(root, scope, `for command "${draft.token}"`),
+      active,
+      rest,
     };
     commands.push(command);
     commandsByToken.set(command.token, command);

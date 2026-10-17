@@ -26,6 +26,7 @@ npm install talented-args
 Source code: [demo/index.ts](demo/index.ts)
 
 To try it out:
+
 - `npm run demo` - run stock demo, TUI mode
 - `npm run demo -- -h` - show the help screen
 - `npm run demo -- backup --help` - show command-specific help
@@ -74,6 +75,7 @@ void main().catch(error => {
 ```
 
 What did we do here:
+
 1. Define a program with `talentedArgs(options, define)`.
 2. `define` is a callback you use to define your commands, flags, and args.
 3. Call `program.parseOrDie()`. This might trigger the TUI mode if nothing is provided (that's why async), or print help and exit.
@@ -91,6 +93,7 @@ What did we do here:
 - [Interactive mode](#interactive-mode)
 - [Remember interactive values](#remember-interactive-values)
 - [Program options and help](#program-options-and-help)
+- [Customize program](#customize-program)
 - [TypeScript types](#typescript-types)
 
 #### Define options
@@ -113,21 +116,23 @@ program.parse(['--name', 'Alice']);
 | `ta.arg(names, description)`          | A string, such as `"8080"`   | Property is absent |
 | `ta.arg(names, description, convert)` | The converter's return value | Property is absent |
 | `ta.flag(names, description)`         | `true`; flags take no value  | Property is absent |
+| `ta.rest(names, description)`         | Everything after the command | Property is absent |
 
 Give `names` one spelling, like `'--port'`, or a non-empty array, like `['-p', '--port']`. Long names start with `--`; short aliases are one character after `-` and can't be digits. Names are case-sensitive, and spaces or `=` aren't allowed. You have to pass a description, but an empty string is fine.
 
 These methods return new descriptors, so they don't change the original. Keep the version they return:
 
-| Method               | Applies to               | Effect                                                                 |
-| -------------------- | ------------------------ | ---------------------------------------------------------------------- |
-| `.required()`        | Values and lists         | The user has to give a value, or at least one list item                 |
-| `.default(value)`    | Values, lists, and flags | Use this value when the option is left out                             |
-| `.label('TCP_PORT')` | Values and lists         | Show a custom value label in help                                      |
-| `.multiple()`        | Values                   | Take several values and give you an array                              |
-| `.positional()`      | Values and lists         | Also take values without the option name                               |
-| `.sensitive()`       | Values and lists         | Hide values on screen and in errors, and don't save them               |
-| `.transient()`       | Values, lists, and flags | Never save the value, and ignore any saved value for it next time      |
-| `.negatable()`       | Flags with a long name   | Also take `--no-<name>`, which sets the flag to `false`                |
+| Method               | Applies to               | Effect                                                                           |
+| -------------------- | ------------------------ | -------------------------------------------------------------------------------- |
+| `.required()`        | Values and lists         | The user has to give a value, or at least one list item                          |
+| `.default(value)`    | Values, lists, and flags | Use this value when the option is left out                                       |
+| `.preset(value)`     | Values                   | Allow you to define `--option` without a value (the preset value will be filled) |
+| `.label('TCP_PORT')` | Values and lists         | Show a custom value label in help                                                |
+| `.multiple()`        | Values                   | Take several values and give you an array                                        |
+| `.positional()`      | Values and lists         | Also take values without the option name                                         |
+| `.sensitive()`       | Values and lists         | Hide values on screen and in errors, and don't save them                         |
+| `.transient()`       | Values, lists, and flags | Never save the value, and ignore any saved value for it next time                |
+| `.negatable()`       | Flags with a long name   | Also take `--no-<name>`, which sets the flag to `false`                          |
 
 Defaults don't go through the converter, so a number needs a numeric default, like `.default(8080)`. Calling `.required()` drops any previous default, and `.default()` replaces a previous requirement. If you want a list, call `.multiple()` before either of them.
 
@@ -241,10 +246,10 @@ Do things like `.multiple()`, `.positional()`, `.label()`, `.sensitive()`, `.tra
 
 Put `ta.meta()` wherever you'd like the result to tell you which command ran and whether the user went through the editor. It adds `{ command, interactive }` without adding another command line option.
 
-| Property      | Meaning                                                            |
-| ------------- | ------------------------------------------------------------------ |
-| `command`     | The command name, or `null` if no command was picked                |
-| `interactive` | `true` if the user went through the editor, otherwise `false`       |
+| Property      | Meaning                                                       |
+| ------------- | ------------------------------------------------------------- |
+| `command`     | The command name, or `null` if no command was picked          |
+| `interactive` | `true` if the user went through the editor, otherwise `false` |
 
 ```typescript
 const program = talentedArgs({ name: 'My app', missingCommandPolicy: 'none' }, ta => ({
@@ -277,12 +282,12 @@ void main().catch(error => {
 
 If all goes well, you get your object back. It also takes care of help, bad arguments, and the editor:
 
-| Situation                                 | Behavior                                                         | Exit code |
-| ----------------------------------------- | ---------------------------------------------------------------- | --------- |
-| `-h` or `--help`                          | Print help to stdout                                             | `0`       |
-| Invalid input or a missing required value | Explain what's wrong on stderr                                   | `1`       |
-| Interactive mode cancelled                | Put the terminal back as it was and exit                          | `130`     |
-| Command copied from the editor            | Print the masked command to stdout and try to copy it             | `0`       |
+| Situation                                 | Behavior                                              | Exit code |
+| ----------------------------------------- | ----------------------------------------------------- | --------- |
+| `-h` or `--help`                          | Print help to stdout                                  | `0`       |
+| Invalid input or a missing required value | Explain what's wrong on stderr                        | `1`       |
+| Interactive mode cancelled                | Put the terminal back as it was and exit              | `130`     |
+| Command copied from the editor            | Print the masked command to stdout and try to copy it | `0`       |
 
 You can also import these codes as `TALENTED_ARGS_EXIT_CODES`. Its keys are `help`, `usage`, `cancelled`, and `copied`.
 
@@ -295,11 +300,11 @@ if (result.kind === 'parsed') {
 }
 ```
 
-| `result.kind`     | Result                                                         |
-| ----------------- | -------------------------------------------------------------- |
+| `result.kind`     | Result                                                           |
+| ----------------- | ---------------------------------------------------------------- |
 | `'parsed'`        | `{ kind, args, command }`, with the values converted and checked |
-| `'help'`          | `{ kind, command }`, saying which help page to show             |
-| `'needs-command'` | `{ kind }`, when the user needs to pick a command               |
+| `'help'`          | `{ kind, command }`, saying which help page to show              |
+| `'needs-command'` | `{ kind }`, when the user needs to pick a command                |
 | `'interactive'`   | `{ kind, command }`, when the user asked for `--interactive`     |
 
 `parse()` throws `TalentedArgsUsageError` if something's wrong. Help wins over other usage errors. With `--interactive`, values don't get converted or checked for missing requirements yet, since the user can fix them in the editor. The command line still has to make sense, though.
@@ -318,28 +323,28 @@ If your program has commands and the user doesn't pick one, the editor opens. Th
 
 You can change that with `missingCommandPolicy`:
 
-| Policy               | `parseOrDie()` behavior                                                       | `parse()` result                 |
-| -------------------- | ----------------------------------------------------------------------------- | -------------------------------- |
-| `'tui'`, the default | Open the editor. If there's no suitable terminal, show help and exit with code 1 | `'needs-command'`             |
-| `'error'`            | Print help and exit with code 1                                               | `'needs-command'`                |
-| `'none'`             | Return the common arguments, with no command property                         | `'parsed'`, with `command: null` |
+| Policy               | `parseOrDie()` behavior                                                          | `parse()` result                 |
+| -------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
+| `'tui'`, the default | Open the editor. If there's no suitable terminal, show help and exit with code 1 | `'needs-command'`                |
+| `'error'`            | Print help and exit with code 1                                                  | `'needs-command'`                |
+| `'none'`             | Return the common arguments, with no command property                            | `'parsed'`, with `command: null` |
 
 `'none'` also puts a no-command choice in the editor. `ta.meta()` tells you if that's what the user picked. These policies only matter when your program has commands. The user can still ask for `--interactive` with any of them.
 
 The editor needs a terminal for input and output, and `TERM` has to be set to something other than `dumb`. Setting `CI` disables it, unless its value is `''`, `'0'`, or `'false'`. If stdout is piped somewhere but stderr is a terminal, we draw on stderr. Asking for `--interactive` when there's no suitable terminal gives a usage error.
 
-| Key                     | Action                                                                     |
-| ----------------------- | -------------------------------------------------------------------------- |
-| Up / Down               | Move through commands or fields                                            |
-| Enter                   | Open a command, go to the next field, or press the selected button         |
-| Tab / Shift-Tab         | Switch between commands, fields, and buttons                               |
-| Space on a flag         | Toggle it; negatable flags cycle through unset, `true`, and `false`        |
-| Ctrl-U in a text field  | Clear the field                                                            |
-| Left / Right on buttons | Choose Run, Copy, or Cancel                                                |
-| Ctrl-R                  | Check the values and run                                                   |
-| Ctrl-Y                  | Check the values and copy, then exit without running                        |
-| Escape                  | Return to command selection, or cancel from there                          |
-| Ctrl-C                  | Cancel                                                                     |
+| Key                     | Action                                                              |
+| ----------------------- | ------------------------------------------------------------------- |
+| Up / Down               | Move through commands or fields                                     |
+| Enter                   | Open a command, go to the next field, or press the selected button  |
+| Tab / Shift-Tab         | Switch between commands, fields, and buttons                        |
+| Space on a flag         | Toggle it; negatable flags cycle through unset, `true`, and `false` |
+| Ctrl-U in a text field  | Clear the field                                                     |
+| Left / Right on buttons | Choose Run, Copy, or Cancel                                         |
+| Ctrl-R                  | Check the values and run                                            |
+| Ctrl-Y                  | Check the values and copy, then exit without running                |
+| Escape                  | Return to command selection, or cancel from there                   |
+| Ctrl-C                  | Cancel                                                              |
 
 Leave a text field blank to leave the option out. Type `""` if you actually want an empty string. A single-value field strips one pair of quotes around the whole value. In a list field, separate items with spaces. Single or double quotes and backslash escapes work there too.
 
@@ -357,12 +362,12 @@ const program = talentedArgs({ name: 'My app', remember: true }, ta => ({
 }));
 ```
 
-| `remember`             | Storage                                                     |
-| ---------------------- | ----------------------------------------------------------- |
-| `true`                 | Default system state file                                   |
-| `'/path/to/file.json'` | Your file. Relative paths start at the working directory.    |
-| `{ load, save }`       | Your own storage methods. You can leave out `save`.           |
-| `false` or omitted     | Don't remember anything                                      |
+| `remember`             | Storage                                                   |
+| ---------------------- | --------------------------------------------------------- |
+| `true`                 | Default system state file                                 |
+| `'/path/to/file.json'` | Your file. Relative paths start at the working directory. |
+| `{ load, save }`       | Your own storage methods. You can leave out `save`.       |
+| `false` or omitted     | Don't remember anything                                   |
 
 Default file locations are:
 
@@ -412,17 +417,17 @@ You can store strings, numbers, booleans, or arrays of strings and numbers. We s
 
 These go in the first argument to `talentedArgs()`:
 
-| Option                 | What it does                                        | Default                                        |
-| ---------------------- | --------------------------------------------------- | ---------------------------------------------- |
-| `name`                 | Name shown in help and the editor                   | Application package name                       |
-| `description`          | Program description                                 | Application package description                |
-| `version`              | Version shown in help                               | Application package version, prefixed with `v` |
-| `executable`           | How to start the app, shown in help and previews    | Application script filename                    |
-| `logo`                 | ASCII or Unicode logo text, as a multiline string  | Load from `logoPath` if provided                |
-| `logoPath`             | UTF-8 text file containing an ASCII or Unicode logo | No logo                                        |
-| `styles`               | Colors and other text styles                        | Built-in styles                                |
-| `missingCommandPolicy` | What to do when there are commands but none was picked | `'tui'`                                     |
-| `remember`             | Where the editor keeps previous values              | `false`                                        |
+| Option                 | What it does                                           | Default                                        |
+| ---------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| `name`                 | Name shown in help and the editor                      | Application package name                       |
+| `description`          | Program description                                    | Application package description                |
+| `version`              | Version shown in help                                  | Application package version, prefixed with `v` |
+| `executable`           | How to start the app, shown in help and previews       | Application script filename                    |
+| `logo`                 | ASCII or Unicode logo text, as a multiline string      | Load from `logoPath` if provided               |
+| `logoPath`             | UTF-8 text file containing an ASCII or Unicode logo    | No logo                                        |
+| `styles`               | Colors and other text styles                           | Built-in styles                                |
+| `missingCommandPolicy` | What to do when there are commands but none was picked | `'tui'`                                        |
+| `remember`             | Where the editor keeps previous values                 | `false`                                        |
 
 We look for the nearest readable `package.json` above your app's script. That's where the name, description, and version come from unless you give them yourself. A version you pass in is shown exactly as you wrote it.
 
@@ -457,6 +462,62 @@ The style keys are `command_name`, `command_summary`, `banner_title`, `banner_de
 You can use the usual colors, bright versions like `cyanBright`, backgrounds like `bgBlue`, and text effects: `bold`, `dim`, `italic`, `underline`, `inverse`, `hidden`, and `strikethrough`. If an array has several colors, the later ones win. The editor's controls use the terminal's default colors, with the accent for decoration.
 
 Help uses terminal colors when it can. A non-empty `NO_COLOR` turns them off; otherwise, `FORCE_COLOR` can turn them on. Piped output is normally plain text. The editor still uses its terminal controls regardless of these color settings.
+
+#### Customize program
+
+`program.customize(customization)` allows you to customize the appearance of your program.
+
+##### `customization.formatSection(content, context)`
+
+Customize various sections of the help and of interactive mode before they are shown:
+
+```typescript
+import { formatters, talentedArgs } from 'talented-args';
+
+const program = talentedArgs({ name: 'My app' }, ta => ({
+  server: ta.command('serve', 'Start the server', { port: ta.arg('--port', 'Port', Number) }),
+})).customize({
+  formatSection: (content, { type, command, interactive }) => {
+    if (type === 'footer' && command === 'serve') {
+      content.push(
+        formatters.title('Examples'),
+        formatters.row('my-app serve --port 80', 'Serve on port 80'),
+        formatters.row('my-app serve', 'Serve on a port picked by the system')
+      );
+    }
+  },
+});
+```
+
+`content` is the default content for that section. `context` is an object in the shape `{ type, command, interactive }`.
+
+`command` is the command the user has invoked, or `null` if none. `interactive` is true if we're running in TUI mode.
+
+`type` is the section type you're customizing. These are the sections, in the order they're shown (note: the interactive mode doesn't get all sections):
+
+| `type`            | Where                       | Default value                                          |
+| ----------------- | --------------------------- | ------------------------------------------------------ |
+| `header`          | Help and interactive mode   | The banner                                             |
+| `command`         | Command help                | The command name and details                           |
+| `usage`           | Help                        | How to run the program or the command                  |
+| `commands`        | Program help, with commands | The command list                                       |
+| `command_options` | Command help                | The command's own options, or nothing if it has none   |
+| `common_options`  | Help                        | Options outside of commands, and the built-in ones     |
+| `footer`          | Help and interactive mode   | Nothing. In interactive mode, it goes under the editor |
+
+Your hook should return a new or updated array of `ISectionContent`, or an empty array to leave the section out, or undefined/void to keep the default.
+
+What can you put in a section?
+
+| What to put                         | What it means                                                 |
+| ----------------------------------- | ------------------------------------------------------------- |
+| A string                            | Raw text, without any processing. `''` means a blank line     |
+| `formatters.text(text)`             | Indented text, with some processing (eg. line wrapping)       |
+| `formatters.title(text)`            | A heading, like `Usage`                                       |
+| `formatters.row(name, description)` | A two-column row. Rows next to each other share their columns |
+| `formatters.banner()`               | The program name, description, version and logo               |
+
+As you can see, you can use `formatters` to create some content blocks in the talented-args style.
 
 #### TypeScript types
 
@@ -494,6 +555,12 @@ const program = talentedArgs(
 The guide checks that you defined every property, even the optional ones. You can still add more. The type you get back comes from what you actually defined. The guide doesn't decide which values the user has to give: `.required()` does that, and `.default()` fills in a value when they don't.
 
 ### Release log
+
+#### 0.4.0-beta
+
+- Add `ta.rest()` for commands that pass everything after their name on to another program.
+- Add `.preset()` for options whose value can be left out.
+- Add `program.customize({ formatSection })` and `formatters`, to change or add to any section of the help, and the header and footer of interactive mode.
 
 #### 0.3.4-beta
 

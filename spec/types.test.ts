@@ -566,4 +566,20 @@ describe('guided types', () => {
         } satisfies ISettingsGuide)
     );
   });
+
+  it('give formatSection the command names of the program', () => {
+    talentedArgs(OPTIONS, ta => ({
+      serve: ta.command('serve', 'Serve'),
+      migrate: ta.command('migrate', 'Migrate'),
+    })).customize({
+      formatSection: (_content, { command }) => {
+        assertType<IEquals<typeof command, 'serve' | 'migrate' | null>>();
+        // @ts-expect-error There is no such command.
+        if (command === 'nope') {
+          return [];
+        }
+        return undefined;
+      },
+    });
+  });
 });

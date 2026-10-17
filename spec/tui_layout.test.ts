@@ -2,6 +2,7 @@ import { IBuilder, IShape } from '../src/descriptors';
 import { renderBanner } from '../src/display';
 import { IAppInfo } from '../src/options';
 import { bindTokens } from '../src/parse';
+import { IRawContent, ITuiSections, formatters } from '../src/sections';
 import { PLAIN_ATTR, createStyleSpecPainter, paintNothing, resolveStyles } from '../src/styling';
 import { createTextTools } from '../src/terminal';
 import {
@@ -57,7 +58,11 @@ function defineBig(ta: IBuilder): IShape {
   return shape;
 }
 
-function open(define: (ta: IBuilder) => IShape = defineDemo, appInfo: IAppInfo = TEST_APP_INFO) {
+function open(
+  define: (ta: IBuilder) => IShape = defineDemo,
+  appInfo: IAppInfo = TEST_APP_INFO,
+  sections?: ITuiSections
+) {
   const compiled = compile({ styles: { banner_logo: 'magentaBright' } }, define);
   const bound = bindTokens(compiled.schema, []);
   if (bound.kind !== 'bound') {
@@ -78,6 +83,7 @@ function open(define: (ta: IBuilder) => IShape = defineDemo, appInfo: IAppInfo =
       glyphs,
       text: glyphs === UNICODE_GLYPHS ? text : createTextTools(undefined, glyphs.ellipsis),
       appInfo,
+      sections,
       scroll,
     });
   return { compiled, model, layout, theme, scroll };
@@ -617,5 +623,82 @@ describe('interactive mode theme', () => {
       Object.values(theme).every(attr => attr.color === 'default' && attr.bgColor === 'default')
     ).toBe(true);
     expect(theme.focused.inverse).toBe(true);
+  });
+});
+
+describe('interactive mode header and footer', () => {
+  const APP: IAppInfo = { title: 'Tool', description: '', version: 'v1', logo: [] };
+  const { banner, text: line, title, row } = formatters;
+  /** A string as formatSection hands it to interactive mode. */
+  const raw = (content: string): IRawContent => ({ kind: 'raw', text: content });
+  const sections: ITuiSections = new Map([
+    [
+      'serve',
+      {
+        header: [line('Before the banner'), banner(), line('After the banner')],
+        footer: [title('Examples'), row('app serve -p 80', 'Serve on 80')],
+      },
+    ],
+    ['restore-db-prepare', { header: [banner()], footer: [] }],
+  ]);
+
+  it('draws text around the banner and under the editor', () => {
+    const { layout } = open(defineDemo, APP, sections);
+    const lines = draw(layout(100, 40), 100, 40);
+    expect(lines.slice(0, 6)).toEqual(['  Before the banner', '', 'Tool', '', '  v1', '']);
+    expect(lines.slice(6, 8)).toEqual(['  After the banner', '']);
+    expect(lines.slice(-4)).toEqual(['', 'Examples', '', '  app serve -p 80   Serve on 80']);
+  });
+
+  it('keeps the size of the editor when another command has no extra text', () => {
+    const { model, layout } = open(defineDemo, APP, sections);
+    const serve = layout(100, 40);
+    model.handleKey('DOWN', false);
+    const other = layout(100, 40);
+    expect(other.bounds).toEqual(serve.bounds);
+    expect(draw(other, 100, 40)[0]).toBe('');
+    expect(draw(other, 100, 40)[2]).toBe('Tool');
+  });
+
+  it('cuts the extra text before the editor on a short terminal', () => {
+    const { layout } = open(defineDemo, APP, sections);
+    const roomy = draw(layout(100, 40), 100, 40);
+    const short = layout(100, roomy.length - 2);
+    const lines = draw(short, 100, roomy.length - 2);
+    expect(short.bounds.height).toBe(roomy.length - 2);
+    expect(lines).toContain('  …');
+    expect(lines.filter(drawn => drawn.includes('[ Run ]'))).toHaveLength(1);
+  });
+
+  it('draws strings as they are, without colors or blank lines around them', () => {
+    const { layout } = open(
+      defineDemo,
+      APP,
+      new Map([
+        [
+          'serve',
+          {
+            header: [banner(), raw('Raw \u001b[31mred\u001b[0m text')],
+            footer: [raw('Raw footer'), raw('y'.repeat(200))],
+          },
+        ],
+      ])
+    );
+    const view = layout(100, 40);
+    const lines = draw(view, 100, 40);
+    expect(lines.slice(3, 6)).toEqual(['  v1', '', 'Raw red text']);
+    expect(lines[6]).toMatch(/^╭/);
+    expect(lines.slice(-2)).toEqual(['Raw footer', `${'y'.repeat(view.bounds.width - 1)}…`]);
+  });
+
+  it('leaves the banner out when the header has none', () => {
+    const { layout } = open(
+      defineDemo,
+      APP,
+      new Map([['serve', { header: [line('Only text')], footer: [] }]])
+    );
+    const lines = draw(layout(100, 40), 100, 40);
+    expect(lines.slice(0, 2)).toEqual(['  Only text', '']);
+    expect(lines).not.toContain('Tool');
   });
 });

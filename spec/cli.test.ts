@@ -233,6 +233,7 @@ describe('compiled package', () => {
         'TalentedArgsError',
         'TalentedArgsUsageError',
         'default',
+        'formatters',
         'talentedArgs',
       ],
       defaultIsFactory: true,

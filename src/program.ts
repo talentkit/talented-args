@@ -22,6 +22,14 @@ import {
   rememberRun,
   sanitizeRemembered,
 } from './remember';
+import {
+  IBlock,
+  ICustomization,
+  ITuiSections,
+  formatSection,
+  formatters,
+  normalizeCustomization,
+} from './sections';
 import { IPaint, createStyleSpecPainter, paintNothing } from './styling';
 import {
   ITerminalInput,
@@ -182,6 +190,7 @@ export class TalentedArgs<TShape extends IShape> {
   private readonly options: INormalizedOptions;
   private readonly schema: ICompiledSchema;
   private appInfo: IAppInfo | undefined;
+  private customization: ICustomization = {};
 
   constructor(
     options: IOptions,
@@ -267,6 +276,7 @@ export class TalentedArgs<TShape extends IShape> {
             commandChosen: !outcome.needsCommand && binding.command !== null,
             remembered,
             appInfo: this.getAppInfo(),
+            sections: this.tuiSections(),
             executable,
             styles: this.options.styles,
             stdin: runtime.stdin,
@@ -364,7 +374,50 @@ export class TalentedArgs<TShape extends IShape> {
     );
   }
 
+  /**
+   * Return a copy of the program with changes to how it looks, such as `formatSection`.
+   * Settings from an earlier `customize()` call stay unless they are given again.
+   *
+   * @example
+   * ```typescript
+   * const program = talentedArgs(options, define).customize({
+   *   formatSection: (content, { type, command }) => {
+   *     if (type === 'footer' && command === 'serve') {
+   *       content.push(formatters.title('Examples'), formatters.row('my-app serve -p 80', 'Serve on port 80'));
+   *     }
+   *   },
+   * });
+   * ```
+   */
+  customize(customization: ICustomization<ICommandTokens<TShape>>): TalentedArgs<TShape> {
+    const copy: TalentedArgs<TShape> = Object.create(TalentedArgs.prototype);
+    Object.assign(copy, this, {
+      customization: { ...this.customization, ...normalizeCustomization(customization) },
+    });
+    return copy;
+  }
+
   // *******************************************************************************************************************
+
+  /** Formatted header and footer of interactive mode, for each entry it can show. */
+  private tuiSections(): ITuiSections {
+    const sections = new Map<string | null, { header: IBlock[]; footer: IBlock[] }>();
+    const tokens = [
+      ...(this.schema.rootRunnable ? [null] : []),
+      ...this.schema.commands.map(command => command.token),
+    ];
+    for (const command of tokens) {
+      const context = { command, interactive: true } as const;
+      sections.set(command, {
+        header: formatSection(this.customization, [formatters.banner()], {
+          ...context,
+          type: 'header',
+        }),
+        footer: formatSection(this.customization, [], { ...context, type: 'footer' }),
+      });
+    }
+    return sections;
+  }
 
   private tokenOf(command: ICompiledCommand | null): ICommandTokens<TShape> | null {
     // The compiled schema has the command tokens from TShape; TypeScript cannot infer that relationship.
@@ -427,6 +480,7 @@ export class TalentedArgs<TShape extends IShape> {
       painter: createStyleSpecPainter(this.options.styles, paint),
       text: createTextTools(),
       width,
+      customization: this.customization,
     };
   }
 

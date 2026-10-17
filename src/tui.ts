@@ -2,6 +2,7 @@ import { ICompiledSchema } from './compile';
 import { IAppInfo } from './options';
 import { IBinding } from './parse';
 import { IRemembered } from './remember';
+import { ITuiSections } from './sections';
 import { IResolvedStyles, ITextAttr } from './styling';
 import {
   IDocument,
@@ -49,6 +50,10 @@ export interface ITuiOptions {
   readonly remembered: IRemembered | null;
 
   readonly appInfo: IAppInfo;
+
+  /** Formatted header and footer for each command. Without it, the header is just the banner. */
+  readonly sections?: ITuiSections | undefined;
+
   readonly executable: string;
   readonly styles: IResolvedStyles;
   readonly stdin: ITerminalInput;
@@ -337,6 +342,7 @@ export class TuiScreen {
       glyphs: this.glyphs,
       text: this.text,
       appInfo: this.options.appInfo,
+      sections: this.options.sections,
       scroll: this.scroll,
     });
 

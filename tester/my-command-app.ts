@@ -2,9 +2,9 @@
 
 import * as libPath from 'path';
 
-import { talentedArgs } from '../src';
+import { formatters, talentedArgs } from '../src';
 
-const program = talentedArgs(
+let program = talentedArgs(
   {
     name: 'Harbor Backup',
     description: 'Create snapshots, restore files, and verify your backups.',
@@ -62,6 +62,26 @@ const program = talentedArgs(
     }),
   })
 );
+
+if (process.env['TESTER_CUSTOMIZE']) {
+  // use this to test out customization
+  program = program.customize({
+    formatSection: (section, { type, command, interactive }) => {
+      if (type === 'footer' && !command) {
+        return [
+          ...section,
+          formatters.title('NOTE:'),
+          `If you just run the app without -h, you'll get the TUI mode!`,
+        ];
+      }
+
+      if (interactive && type === 'header') {
+        return [...section, formatters.title('TUI mode:')];
+      }
+      return undefined;
+    },
+  });
+}
 
 program
   .parseOrDie()

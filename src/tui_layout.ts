@@ -1,5 +1,22 @@
-import { FALLBACK_WIDTH, IBannerLayout, layoutBanner, preferredBannerWidth } from './display';
+import {
+  FALLBACK_WIDTH,
+  IBannerLayout,
+  IContentLine,
+  IContentPart,
+  layoutBanner,
+  layoutGroup,
+  preferredBannerWidth,
+} from './display';
 import { IAppInfo } from './options';
+import {
+  IBannerContent,
+  IBlock,
+  IBlockGroup,
+  ITuiSections,
+  formatters,
+  groupBlocks,
+  joinGroups,
+} from './sections';
 import { IResolvedStyles, ITextAttr, PLAIN_ATTR } from './styling';
 import { ITextTools, padEnd } from './tools';
 import { ITuiButton, ITuiField, TUI_BUTTONS, TuiModel } from './tui_model';
@@ -24,6 +41,11 @@ export interface ITuiTheme {
   readonly version: ITextAttr;
 
   readonly logo: ITextAttr;
+
+  /** Titles and row names added to the header or footer with `formatSection`. */
+  readonly sectionTitle: ITextAttr;
+  readonly rowName: ITextAttr;
+
   readonly frame: ITextAttr;
   readonly frameActive: ITextAttr;
   readonly panelTitle: ITextAttr;
@@ -57,6 +79,8 @@ export function createTheme(styles: IResolvedStyles): ITuiTheme {
     description: styles.banner_description,
     version: styles.banner_footer,
     logo: styles.banner_logo,
+    sectionTitle: styles.section_title,
+    rowName: styles.command_name,
     frame: { ...PLAIN_ATTR, dim: true },
     frameActive: accented,
     panelTitle: { ...PLAIN_ATTR, dim: true },
@@ -199,6 +223,10 @@ export interface ILayoutContext {
   readonly glyphs: IGlyphs;
   readonly text: ITextTools;
   readonly appInfo: IAppInfo;
+
+  /** Formatted header and footer for each command. Without it, the header is just the banner. */
+  readonly sections?: ITuiSections | undefined;
+
   readonly scroll: IScrollState;
 }
 
@@ -790,6 +818,75 @@ export function planHeader(
   return { rows, logo: 'none', textWidth: screenWidth, width: screenWidth };
 }
 
+/** Text added around the banner and under the editor, as lines for one entry. */
+interface IExtraLines {
+  readonly hasBanner: boolean;
+  readonly beforeBanner: IContentLine[];
+  readonly afterBanner: IContentLine[];
+  readonly footer: IContentLine[];
+}
+
+const DEFAULT_SECTIONS = { header: [formatters.banner()], footer: [] };
+
+/** Terminal escape sequences, such as colors (CSI) and hyperlinks (OSC). */
+// eslint-disable-next-line no-control-regex
+const ESCAPE_SEQUENCES = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g;
+
+function extraLinesFor(
+  command: string | null,
+  context: ILayoutContext,
+  width: number
+): IExtraLines {
+  const { header, footer } = context.sections?.get(command) ?? DEFAULT_SECTIONS;
+  /**
+   * Lay out titles, text and tables with blank lines between them, and a blank line
+   * on the `gap` side, toward the banner or the editor. Raw text gets no blank lines.
+   */
+  const linesOf = (blocks: readonly IBlock[], gap: 'before' | 'after' | null): IContentLine[] => {
+    const groups = groupBlocks(blocks).filter(
+      (group): group is Exclude<IBlockGroup, IBannerContent> => group.kind !== 'banner'
+    );
+    const lines = joinGroups(groups, group => layoutGroup(group, context.text, width, 2), []);
+    const edge = gap === 'before' ? groups[0] : groups[groups.length - 1];
+    if (!edge || edge.kind === 'raw') {
+      return lines;
+    }
+    return gap === 'before' ? [[], ...lines] : gap === 'after' ? [...lines, []] : lines;
+  };
+  const bannerIndex = header.findIndex(block => block.kind === 'banner');
+  return {
+    hasBanner: bannerIndex >= 0,
+    // The banner starts with a blank row of its own.
+    beforeBanner: linesOf(
+      bannerIndex >= 0 ? header.slice(0, bannerIndex) : header,
+      bannerIndex >= 0 ? null : 'after'
+    ),
+    afterBanner: linesOf(bannerIndex >= 0 ? header.slice(bannerIndex + 1) : [], 'after'),
+    footer: linesOf(footer, 'before'),
+  };
+}
+
+/**
+ * Keep at most `room` lines, padded to `reserved` so switching commands does not resize
+ * the editor. Text that does not fit ends with an ellipsis.
+ */
+function fitLines(
+  lines: readonly IContentLine[],
+  reserved: number,
+  room: number,
+  ellipsis: string
+): IContentLine[] {
+  const count = Math.max(0, Math.min(reserved, room));
+  const kept = lines.slice(0, count);
+  if (lines.length > count && count > 0) {
+    kept[count - 1] = [{ x: 2, text: ellipsis, style: 'text', row: null }];
+  }
+  while (kept.length < count) {
+    kept.push([]);
+  }
+  return kept;
+}
+
 export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
   const { theme, glyphs, text, appInfo } = context;
   const width = Math.min(context.width, preferredWidth(model, appInfo, text));
@@ -825,9 +922,36 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
   );
   const commandsHeight = hasCommands ? model.entries.length + 2 : 0;
   const panelHeight = Math.max(fieldsHeight, commandsHeight);
-  const plan = planHeader(appInfo, text, width, context.height, panelHeight);
   const footerHeight = footerHeightFor(context.height);
-  const height = Math.min(context.height, plan.rows.length + panelHeight + footerHeight);
+
+  const extras = extraLinesFor(model.entry.command?.token ?? null, context, width);
+  const plan: Pick<IHeaderPlan, 'rows'> = extras.hasBanner
+    ? planHeader(appInfo, text, width, context.height, panelHeight)
+    : { rows: [] };
+  // Reserve what the tallest entry needs, and give the editor its rows before the extra text.
+  const allExtras = model.entries.map(entry =>
+    extraLinesFor(entry.command?.token ?? null, context, width)
+  );
+  const reserved = (pick: (lines: IExtraLines) => readonly IContentLine[]) =>
+    Math.max(0, ...allExtras.map(lines => pick(lines).length));
+  let room = Math.max(
+    0,
+    context.height - plan.rows.length - footerHeight - Math.min(panelHeight, MIN_PANEL_ROWS)
+  );
+  const fit = (pick: (lines: IExtraLines) => readonly IContentLine[]) => {
+    const lines = fitLines(pick(extras), reserved(pick), room, glyphs.ellipsis);
+    room -= lines.length;
+    return lines;
+  };
+  const beforeBanner = fit(lines => lines.beforeBanner);
+  const afterBanner = fit(lines => lines.afterBanner);
+  const footerLines = fit(lines => lines.footer);
+
+  const headerHeight = beforeBanner.length + plan.rows.length + afterBanner.length;
+  const height = Math.min(
+    context.height,
+    headerHeight + panelHeight + footerHeight + footerLines.length
+  );
   const bounds = {
     x: Math.floor((context.width - width) / 2),
     y: Math.floor((context.height - height) / 2),
@@ -836,19 +960,38 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
   };
   const showMessage = footerHeight > 2;
 
-  const headerHeight = plan.rows.length;
-  plan.rows.forEach((row, y) => {
+  const contentAttr: Readonly<Record<IContentPart['style'], ITextAttr>> = {
+    section_title: theme.sectionTitle,
+    text: theme.text,
+    raw: theme.text,
+    row_name: theme.rowName,
+    row_description: theme.text,
+  };
+  const drawLines = (lines: readonly IContentLine[], top: number) =>
+    lines.forEach((line, offset) => {
+      for (const part of line) {
+        // The editor draws its own styles, so escape sequences in raw text would show up as junk.
+        const content = part.style === 'raw' ? part.text.replace(ESCAPE_SEQUENCES, '') : part.text;
+        const partWidth = Math.min(text.width(content), width - part.x);
+        canvas.text(part.x, top + offset, partWidth, content, contentAttr[part.style]);
+      }
+    });
+
+  drawLines(beforeBanner, 0);
+  plan.rows.forEach((row, offset) => {
     for (const part of row) {
+      const y = beforeBanner.length + offset;
       canvas.text(part.x, y, text.width(part.text), part.text, theme[part.style]);
     }
   });
+  drawLines(afterBanner, beforeBanner.length + plan.rows.length);
 
   // Panels
   const body: IRect = {
     x: 0,
     y: headerHeight,
     width,
-    height: height - headerHeight - footerHeight,
+    height: height - headerHeight - footerHeight - footerLines.length,
   };
   if (sideBySide) {
     layoutCommands(canvas, model, context, { ...body, width: leftWidth });
@@ -901,7 +1044,9 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
       'messageSign'
     );
     canvas.text(3, y, width - 4, message.text, message.attr, 'message');
+    y++;
   }
+  drawLines(footerLines, y);
 
   return {
     nodes: canvas.nodes.map(node => ({ ...node, x: node.x + bounds.x, y: node.y + bounds.y })),

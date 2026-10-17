@@ -2,9 +2,9 @@
 
 import * as libPath from 'path';
 
-import { talentedArgs } from '../src';
+import { formatters, talentedArgs } from '../src';
 
-const program = talentedArgs(
+let program = talentedArgs(
   {
     name: 'My awesome app',
     description: 'This is just an app to test out some things.\n\nNot overly serious TBH.',
@@ -30,6 +30,23 @@ const program = talentedArgs(
     'other prop': ta.arg(['--option3'], 'This is option three', Number),
   })
 );
+
+if (process.env['TESTER_CUSTOMIZE']) {
+  program = program.customize({
+    formatSection: (content, { type }) => {
+      if (type === 'footer') {
+        content.push(
+          formatters.title('My first section'),
+          formatters.text(
+            'This is some text that is not a description, but is still part of the section. It can be used to provide additional information or context.'
+          ),
+          formatters.row('Test row', 'This is a test row. It has a name and a description.'),
+          formatters.row('Another test row', 'Rows next to each other share their columns.')
+        );
+      }
+    },
+  });
+}
 
 program
   .parseOrDie()

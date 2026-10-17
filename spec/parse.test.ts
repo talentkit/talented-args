@@ -628,3 +628,147 @@ describe('parsing', () => {
     });
   });
 });
+
+describe('rest of the command line', () => {
+  const program = talentedArgs({ name: 'Wrapper', missingCommandPolicy: 'none' }, ta => ({
+    port: ta.arg(['-p', '--port'], 'Port to use', Number),
+    verbose: ta.flag(['-v', '--verbose'], 'Verbose'),
+    ssh: ta.command('ssh', 'Run through ssh', {
+      args: ta.rest('--ssh-args', 'Arguments for ssh').required(),
+    }),
+    exec: ta.command('exec', 'Run something', {
+      command: ta.rest('--command', 'What to run'),
+    }),
+    status: ta.command('status', 'Show status'),
+  }));
+  const parse = (...tokens: string[]) => program.parse(tokens);
+
+  it('passes everything after the command on, even what looks like its options', () => {
+    expect(parse('--port', '80', 'ssh', '-p', '2222', '-v', 'user@host')).toEqual({
+      kind: 'parsed',
+      command: 'ssh',
+      args: { port: 80, ssh: { args: ['-p', '2222', '-v', 'user@host'] } },
+    });
+    expect(parse('exec', '--', 'echo', '--', '--help', 'ssh')).toMatchObject({
+      args: { exec: { command: ['--', 'echo', '--', '--help', 'ssh'] } },
+    });
+  });
+
+  it('shows the command help for a help option right after the command', () => {
+    expect(parse('ssh', '--help')).toEqual({ kind: 'help', command: 'ssh' });
+    expect(parse('-v', 'ssh', '-h')).toEqual({ kind: 'help', command: 'ssh' });
+    expect(parse('-h', 'ssh', 'host')).toEqual({ kind: 'help', command: 'ssh' });
+    expect(parse('ssh', 'host', '--help')).toMatchObject({
+      args: { ssh: { args: ['host', '--help'] } },
+    });
+  });
+
+  it('still checks the options that come before the command', () => {
+    expect(failure(() => parse('--nope', 'ssh', 'host')).message).toBe('Unknown option "--nope"');
+    expect(failure(() => parse('--ssh-args', 'x', 'ssh', 'host')).message).toBe(
+      'Unknown option "--ssh-args"'
+    );
+  });
+
+  it('says what is missing when nothing comes after the command', () => {
+    expect(failure(() => parse('ssh')).message).toBe('Missing "ssh-args", given after the command');
+    expect(parse('exec')).toEqual({ kind: 'parsed', command: 'exec', args: { exec: {} } });
+  });
+
+  it('leaves other commands alone', () => {
+    expect(failure(() => parse('status', 'x')).message).toBe('Unexpected argument "x"');
+  });
+
+  it('only works in a command that has no options of its own', () => {
+    expect(() => talentedArgs({}, ta => ({ rest: ta.rest('--rest', 'Rest') }))).toThrow(
+      /is a ta.rest\(\), which takes what comes after a command name/
+    );
+    expect(() =>
+      talentedArgs({}, ta => ({
+        run: ta.command('run', 'Run', {
+          rest: ta.rest('--rest', 'Rest'),
+          dry: ta.flag('--dry', 'Dry run'),
+        }),
+      }))
+    ).toThrow(
+      /command "run" takes everything after its name with ta.rest\(\), so it can't have options of its own: "--dry"/
+    );
+    expect(() =>
+      talentedArgs({}, ta => {
+        const shared = ta.arg('--port', 'Port', Number);
+        return {
+          shared,
+          run: ta.command('run', 'Run', {
+            shared: shared.default(1),
+            rest: ta.rest('--rest', 'Rest'),
+          }),
+        };
+      })
+    ).not.toThrow();
+  });
+});
+
+describe('options with a preset', () => {
+  const program = talentedArgs({ name: 'Preset', missingCommandPolicy: 'none' }, ta => ({
+    fake: ta.arg(['-f', '--fake'], 'Fake mode').preset('basic'),
+    level: ta.arg('--level', 'Level', Number).preset('3'),
+    verbose: ta.flag(['-v', '--verbose'], 'Verbose'),
+    ssh: ta.command('ssh', 'Run through ssh', {
+      args: ta.rest('--ssh-args', 'Arguments for ssh'),
+    }),
+    run: ta.command('run', 'Run', {
+      name: ta.arg('--name', 'Name').positional(),
+    }),
+  }));
+  const parse = (...tokens: string[]) => program.parse(tokens);
+
+  it('takes the preset when the option is given alone', () => {
+    expect(parse('--fake')).toEqual({ kind: 'parsed', command: null, args: { fake: 'basic' } });
+    expect(parse('--fake', '--verbose')).toMatchObject({ args: { fake: 'basic', verbose: true } });
+    expect(parse('-f', '-v')).toMatchObject({ args: { fake: 'basic', verbose: true } });
+    expect(parse('-vf')).toMatchObject({ args: { fake: 'basic', verbose: true } });
+  });
+
+  it('converts the preset like a typed value', () => {
+    expect(parse('--level')).toMatchObject({ args: { level: 3 } });
+    expect(parse('--level', '-2')).toMatchObject({ args: { level: -2 } });
+  });
+
+  it('takes a value that follows it, or one given with =', () => {
+    expect(parse('--fake', 'busy')).toMatchObject({ args: { fake: 'busy' } });
+    expect(parse('--fake=busy')).toMatchObject({ args: { fake: 'busy' } });
+    expect(parse('--fake=')).toMatchObject({ args: { fake: '' } });
+    expect(parse('-vf', 'busy')).toMatchObject({ args: { fake: 'busy', verbose: true } });
+    expect(parse('--fake=--odd')).toMatchObject({ args: { fake: '--odd' } });
+  });
+
+  it('leaves a command name that follows it to be the command', () => {
+    expect(parse('--fake', 'ssh', 'host')).toEqual({
+      kind: 'parsed',
+      command: 'ssh',
+      args: { fake: 'basic', ssh: { args: ['host'] } },
+    });
+    expect(parse('run', '--fake', 'name')).toEqual({
+      kind: 'parsed',
+      command: 'run',
+      args: { fake: 'name', run: {} },
+    });
+    expect(parse('run', '--fake', '--', 'name')).toEqual({
+      kind: 'parsed',
+      command: 'run',
+      args: { fake: 'basic', run: { name: 'name' } },
+    });
+  });
+
+  it('is still given only once', () => {
+    expect(failure(() => parse('--fake', '--fake')).message).toBe(
+      'Option "--fake" was given more than once'
+    );
+  });
+
+  it('can not take multiple values', () => {
+    expect(() =>
+      talentedArgs({}, ta => ({ tags: ta.arg('--tag', 'Tag').preset('x').multiple() }))
+    ).toThrow(/--tag has a preset, so it can't take multiple values/);
+  });
+});

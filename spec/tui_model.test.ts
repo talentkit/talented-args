@@ -939,3 +939,37 @@ describe('splitList', () => {
     expect(shellQuote('')).toBe("''");
   });
 });
+
+describe('interactive mode with the newer kinds of input', () => {
+  const defineWrapper = (ta: IBuilder) => ({
+    port: ta.arg(['-p', '--port'], 'Port to use', Number),
+    fake: ta.arg('--fake', 'Pretend').preset('basic'),
+    ssh: ta.command('ssh', 'Run through ssh', {
+      args: ta.rest('--ssh-args', 'Arguments for ssh').required(),
+    }),
+  });
+
+  it('puts the options before a command with a rest input, and its values after', () => {
+    const { model, parsed } = open(
+      ['--port', '80', 'ssh', '-p', '2222', 'my host'],
+      { missingCommandPolicy: 'none' },
+      defineWrapper
+    );
+    expect(model.tokens()).toEqual(['--port=80', 'ssh', '-p', '2222', 'my host']);
+    expect(model.preview()).toBe("app --port=80 ssh -p 2222 'my host'");
+    expect(parsed()).toEqual({
+      ok: true,
+      args: { port: 80, ssh: { args: ['-p', '2222', 'my host'] } },
+    });
+    expect(model.handleKey('CTRL_R', false)).toEqual({
+      kind: 'run',
+      command: 'ssh',
+      tokens: ['--ssh-args=-p', '--ssh-args=2222', '--ssh-args=my host', '--port=80'],
+    });
+  });
+
+  it('starts an option given without a value with its preset', () => {
+    const { model } = open(['--fake'], { missingCommandPolicy: 'none' }, defineWrapper);
+    expect(model.tokens()).toEqual(['--fake=basic']);
+  });
+});

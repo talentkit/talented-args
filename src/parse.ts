@@ -70,7 +70,14 @@ type IOptionTarget =
 
 /** Node parser configuration and mappings between parser option names and library inputs. */
 interface ILexicon {
+  /** Configuration for strict validation of normalized arguments. */
   readonly config: ParseArgsOptionsConfig;
+
+  /**
+   * Configuration for tokenizing what the user typed. Options with a preset are read as
+   * booleans here, so Node does not take the next argument as their value; the binder decides.
+   */
+  readonly lexConfig: ParseArgsOptionsConfig;
 
   /** Library input or built-in action associated with each configured parser option. */
   readonly targets: ReadonlyMap<string, IOptionTarget>;
@@ -125,7 +132,14 @@ function lexiconOf(active: IActiveScope): ILexicon {
     targets.set(negatedName, { kind: 'input', input, negated: true });
   }
 
-  lexicon = { config, targets, keys };
+  const lexConfig: ParseArgsOptionsConfig = Object.create(null);
+  for (const [key, option] of Object.entries(config)) {
+    const target = targets.get(key);
+    const hasPreset = target?.kind === 'input' && target.input.preset !== null;
+    lexConfig[key] = hasPreset ? { ...option, type: 'boolean' } : option;
+  }
+
+  lexicon = { config, lexConfig, targets, keys };
   LEXICONS.set(active, lexicon);
   return lexicon;
 }
@@ -158,7 +172,7 @@ type ILexToken = ILexOption | ILexPositional | ILexTerminator;
 function lex(args: readonly string[], lexicon: ILexicon): ILexToken[] {
   const { tokens } = parseArgs({
     args: [...args],
-    options: lexicon.config,
+    options: lexicon.lexConfig,
     strict: false,
     allowPositionals: true,
     tokens: true,
@@ -247,6 +261,19 @@ function* meaningfulTokens(
 }
 
 /**
+ * Whether the value at `index` belongs to the option with a preset at `presetIndex`.
+ * It has to come right after the option, and can't be a command name.
+ */
+function takesPresetValue(
+  schema: ICompiledSchema,
+  presetIndex: number,
+  index: number,
+  value: string
+): boolean {
+  return presetIndex >= 0 && index === presetIndex + 1 && !schema.commandsByToken.has(value);
+}
+
+/**
  * Find a command candidate using only root options.
  * Skip root option values so they cannot be mistaken for a command name.
  */
@@ -254,9 +281,15 @@ function scanForCommand(schema: ICompiledSchema, args: readonly string[]): IComm
   const lexicon = lexiconOf(schema.rootActive);
 
   let greedy = false;
+  /** Index of an option with a preset given without a value, which may take the next value. */
+  let presetIndex = -1;
   const unknownBefore: string[] = [];
   for (const item of meaningfulTokens(lex(args, lexicon), args, lexicon)) {
     if (item.kind === 'value') {
+      if (takesPresetValue(schema, presetIndex, item.index, item.value)) {
+        presetIndex = -1;
+        continue;
+      }
       if (!greedy) {
         return {
           candidate: { kind: 'positional', index: item.index, value: item.value },
@@ -271,7 +304,15 @@ function scanForCommand(schema: ICompiledSchema, args: readonly string[]): IComm
     } else {
       greedy =
         item.target.kind === 'input' && item.target.input.greedy && item.token.value !== undefined;
+      presetIndex =
+        item.target.kind === 'input' &&
+        item.target.input.preset !== null &&
+        item.token.value === undefined
+          ? item.token.index
+          : -1;
+      continue;
     }
+    presetIndex = -1;
   }
   return { candidate: null, unknownBefore };
 }
@@ -320,7 +361,8 @@ function unknownCommandIssues(
       .filter(({ active }) =>
         active.commandInputs.some(
           input =>
-            input.names.some(name => `--${name}` === spelling) ||
+            // A rest input is never given by its name, so it is no use to point at its command.
+            (!input.rest && input.names.some(name => `--${name}` === spelling)) ||
             input.aliases.some(alias => `-${alias}` === spelling)
         )
       )
@@ -395,6 +437,8 @@ function bindScope(
 
   let interactive: boolean | null = null;
   let greedy: IInputSpec | null = null;
+  /** Option with a preset that was given without a value. The next value may still be its own. */
+  let pendingPreset: { readonly input: IInputSpec; readonly index: number } | null = null;
   let afterTerminator = false;
   let sawCommandToken = false;
   const handledIndexes = new Set<number>();
@@ -403,6 +447,34 @@ function bindScope(
 
   const addOccurrence = (input: IInputSpec, raw: IRawValue, isBare: boolean) => {
     getOrCreate(occurrences, input, () => []).push({ raw, bare: isBare });
+  };
+
+  const addValue = (input: IInputSpec, value: string) => {
+    canonical.push(`--${keyOf(input)}=${value}`);
+    addOccurrence(input, value, false);
+  };
+
+  /** Give the pending preset option the value at `index`, if it is its value. */
+  const takePresetValue = (index: number, value: string): boolean => {
+    if (
+      !pendingPreset ||
+      afterTerminator ||
+      index === commandIndex ||
+      !takesPresetValue(schema, pendingPreset.index, index, value)
+    ) {
+      return false;
+    }
+    addValue(pendingPreset.input, value);
+    pendingPreset = null;
+    return true;
+  };
+
+  /** Settle a pending preset option without a value of its own. */
+  const settlePreset = () => {
+    if (pendingPreset && pendingPreset.input.preset !== null) {
+      addValue(pendingPreset.input, pendingPreset.input.preset);
+    }
+    pendingPreset = null;
   };
 
   const addBareValue = (value: string) => {
@@ -423,12 +495,17 @@ function bindScope(
 
   for (const token of tokens) {
     if (token.kind === 'option-terminator') {
+      settlePreset();
       afterTerminator = true;
       greedy = null;
       continue;
     }
 
     if (token.kind === 'positional') {
+      if (takePresetValue(token.index, token.value)) {
+        continue;
+      }
+      settlePreset();
       if (token.index === commandIndex && !afterTerminator) {
         sawCommandToken = true;
       } else {
@@ -446,10 +523,14 @@ function bindScope(
     if (isNegativeNumber(source)) {
       // Treat negative numbers as values even when Node tokenizes them as short option clusters.
       handledIndexes.add(token.index);
-      addBareValue(source);
+      if (!takePresetValue(token.index, source)) {
+        settlePreset();
+        addBareValue(source);
+      }
       continue;
     }
 
+    settlePreset();
     const target = lexicon.targets.get(token.name);
     if (!target) {
       handledIndexes.add(token.index);
@@ -501,7 +582,10 @@ function bindScope(
       continue;
     }
 
-    if (token.value === undefined) {
+    if (token.value === undefined && input.preset !== null) {
+      // The next argument decides whether this option gets the preset or a value of its own.
+      pendingPreset = { input, index: token.index };
+    } else if (token.value === undefined) {
       canonical.push(`--${keyOf(input)}`);
       issues.push(issue('missing_value', `Option "${name}" needs a value`, input));
     } else if (!token.inlineValue && looksLikeOption(token.value)) {
@@ -523,6 +607,7 @@ function bindScope(
       }
     }
   }
+  settlePreset();
 
   if (commandIndex >= 0 && !sawCommandToken) {
     // Report ambiguity when an option consumes the command token as its value.
@@ -592,13 +677,26 @@ function bindScope(
   return { binding: { command, given }, interactive };
 }
 
+/** Help option spellings that still show help right after a command with a rest input. */
+const HELP_SPELLINGS: readonly string[] = ['-h', '--help'];
+
 /**
  * Identify the command and bind raw input values without conversion.
  * Throws `UsageError` for invalid command line syntax.
  */
-export function bindTokens(schema: ICompiledSchema, args: readonly string[]): IBindOutcome {
-  const { candidate, unknownBefore } = scanForCommand(schema, args);
+export function bindTokens(schema: ICompiledSchema, given: readonly string[]): IBindOutcome {
+  const { candidate, unknownBefore } = scanForCommand(schema, given);
   const explicit = candidate ? schema.commandsByToken.get(candidate.value) ?? null : null;
+
+  let args = given;
+  if (explicit?.rest && candidate) {
+    const after = candidate.index + 1;
+    if (HELP_SPELLINGS.includes(given[after] ?? '')) {
+      return { kind: 'help', command: explicit };
+    }
+    // Everything after the command token goes to its rest input, as if it came after --.
+    args = [...given.slice(0, after), '--', ...given.slice(after)];
+  }
 
   if (asksForHelp(activeScopeOf(schema, explicit), args)) {
     // Return help requests before validating the remaining arguments.
@@ -744,7 +842,15 @@ function materializeScope(
       if (
         !issues.some(existing => existing.input === input && existing.code === 'missing_required')
       ) {
-        issues.push(issue('missing_required', `Missing required option "${name}"`, input));
+        issues.push(
+          issue(
+            'missing_required',
+            input.rest
+              ? `Missing "${name.replace(/^-+/, '')}", given after the command`
+              : `Missing required option "${name}"`,
+            input
+          )
+        );
       }
     }
   }

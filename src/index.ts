@@ -39,13 +39,21 @@ import {
   IRememberedValues as TalentedArgsRememberedValues,
 } from './remember';
 import {
+  ICustomization as TalentedArgsCustomization,
+  IFormatSection as TalentedArgsFormatSection,
+  ISectionContent as TalentedArgsSectionContent,
+  ISectionContext as TalentedArgsSectionContext,
+  ISectionType as TalentedArgsSectionType,
+  formatters,
+} from './sections';
+import {
   IConsoleColor as TalentedArgsConsoleColor,
   IConsoleStyle as TalentedArgsConsoleStyle,
   IStyleSpec as TalentedArgsStyleSpec,
 } from './styling';
 
 export { talentedArgs, TalentedArgsError, TalentedArgsDefinitionError, TalentedArgsUsageError };
-export { TALENTED_ARGS_EXIT_CODES };
+export { TALENTED_ARGS_EXIT_CODES, formatters };
 
 // Programs and descriptors are created through talentedArgs() and its builder.
 // Export their classes as types only, rather than exposing constructors.
@@ -80,6 +88,11 @@ export type {
   TalentedArgsRememberedValue,
   TalentedArgsRememberedValues,
   TalentedArgsRememberStore,
+  TalentedArgsCustomization,
+  TalentedArgsFormatSection,
+  TalentedArgsSectionContent,
+  TalentedArgsSectionContext,
+  TalentedArgsSectionType,
 };
 
 export default talentedArgs;

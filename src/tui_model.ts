@@ -501,8 +501,7 @@ export class TuiModel {
 
   /** Current command and raw argument tokens, excluding the executable. */
   tokens(): string[] {
-    const { command } = this.entry;
-    return [...(command ? [command.token] : []), ...this.argTokens('raw')];
+    return this.lineTokens('raw');
   }
 
   /** Current command line for display, with shell quoting and sensitive values masked. */
@@ -511,20 +510,51 @@ export class TuiModel {
   }
 
   private commandLine(style: Exclude<IValueStyle, 'raw'>): string {
-    const { command } = this.entry;
-    return [
-      this.options.executable,
-      ...(command ? [command.token] : []),
-      ...this.argTokens(style),
-    ].join(' ');
+    return [this.options.executable, ...this.lineTokens(style)].join(' ');
   }
 
-  /** Serialize the selected entry's arguments, excluding its command token. */
-  private argTokens(style: IValueStyle): string[] {
+  /** Command token and arguments as typed on the command line, excluding the executable. */
+  private lineTokens(style: IValueStyle): string[] {
+    const { command } = this.entry;
+    if (!command) {
+      return this.argTokens(style);
+    }
+    const { rest } = command;
+    if (!rest) {
+      return [command.token, ...this.argTokens(style)];
+    }
+    // Everything after the command goes to its rest input, so the other options come before it.
+    const restField = this.fields.find(field => field.input === rest);
+    const restValues = restField ? this.rawValues(restField) ?? [] : [];
+    return [
+      ...this.argTokens(style, rest),
+      command.token,
+      ...restValues.map(raw => this.written(rest, raw, style)),
+    ];
+  }
+
+  /** Format a value for the command line in the given style. */
+  private written(input: IInputSpec, raw: string, style: IValueStyle): string {
+    if (style === 'raw') {
+      return raw;
+    }
+    return style === 'display' && input.sensitive && raw !== ''
+      ? this.options.maskChar.repeat(6)
+      : shellQuote(raw);
+  }
+
+  /**
+   * Serialize the selected entry's arguments as options, excluding its command token.
+   * Values of a rest input are written as options too, unless it is `skip`.
+   */
+  private argTokens(style: IValueStyle, skip: IInputSpec | null = null): string[] {
     const tokens: string[] = [];
 
     for (const field of this.fields) {
       const { input } = field;
+      if (input === skip) {
+        continue;
+      }
       const [longName] = input.names;
       const flagToken = longName !== undefined ? `--${longName}` : `-${input.aliases[0] ?? ''}`;
 
@@ -539,12 +569,7 @@ export class TuiModel {
       }
 
       for (const raw of this.rawValues(field) ?? []) {
-        const written =
-          style === 'raw'
-            ? raw
-            : style === 'display' && input.sensitive && raw !== ''
-            ? this.options.maskChar.repeat(6)
-            : shellQuote(raw);
+        const written = this.written(input, raw, style);
         if (longName !== undefined) {
           // Use an inline long option value so empty strings and leading dashes are unambiguous.
           tokens.push(`--${longName}=${written}`);

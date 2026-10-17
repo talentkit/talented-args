@@ -72,6 +72,12 @@ export interface IInputSpec {
 
   /** Accept `--no-<name>` to set a flag to `false`. */
   readonly negatable: boolean;
+
+  /** Created by `ta.rest()`: take every token after the command token as a value, without parsing it. */
+  readonly rest: boolean;
+
+  /** Text used as the value when the option is given without one, or `null` if it needs one. */
+  readonly preset: string | null;
 }
 
 export type IPresence = 'optional' | 'required' | 'defaulted';
@@ -222,6 +228,20 @@ export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TVal
   }
 
   /**
+   * Let the option be given without a value, such as `--color` instead of `--color always`.
+   * Then it gets `text`, which goes through the converter like a typed value.
+   * A value right after the option is still taken, unless it starts with a dash or is a command name.
+   */
+  preset(text: string): ValueArg<TValue, TPresent> {
+    if (typeof text !== 'string') {
+      throw new DefinitionError(
+        `preset of ${inputDisplayName(stateOf(this).input)} must be a string, like a typed value`
+      );
+    }
+    return new ValueArg(withInput(this, { preset: text }));
+  }
+
+  /**
    * Accept multiple values and return an array of converted values.
    * Call this before `required()` or `default()`.
    */
@@ -232,6 +252,11 @@ export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TVal
         `multiple() on ${inputDisplayName(
           state.input
         )} must be called before required() or default()`
+      );
+    }
+    if (state.input.preset !== null) {
+      throw new DefinitionError(
+        `${inputDisplayName(state.input)} has a preset, so it can't take multiple values`
       );
     }
     if (typeof options !== 'object' || options === null) {
@@ -549,6 +574,17 @@ export interface IBuilder {
   flag(names: IOptionNames, description: string): FlagArg;
 
   /**
+   * Define a list that takes everything after the command name as it is, such as
+   * `ssh -p 2222 host` for a command that wraps another program. What looks like this
+   * program's options goes into the list too, so common options have to come before the
+   * command. `-h` or `--help` right after the command still shows its help.
+   *
+   * Place it in a command that has no options of its own. The option name is never typed,
+   * but it names the list in help, errors and remembered values.
+   */
+  rest(names: IOptionNames, description: string): ListArg<string>;
+
+  /**
    * Define a command with no arguments of its own.
    */
   command<TToken extends string>(
@@ -674,6 +710,8 @@ function createInput(
     sensitive: false,
     transient: false,
     negatable: false,
+    rest: false,
+    preset: null,
   };
   assertDescription(description, inputDisplayName(input));
   return Object.freeze({ ...input, description });
@@ -719,6 +757,15 @@ function arg(
 function flag(names: IOptionNames, description: string): FlagArg {
   return new FlagArg({
     input: createInput('flag', names, description, convertString, 'custom'),
+    presence: 'optional',
+    defaultValue: undefined,
+  });
+}
+
+function rest(names: IOptionNames, description: string): ListArg<string> {
+  const input = createInput('value', names, description, convertString, 'string');
+  return new ListArg({
+    input: Object.freeze({ ...input, multiple: true, positional: true, rest: true }),
     presence: 'optional',
     defaultValue: undefined,
   });
@@ -771,5 +818,5 @@ function meta(): Meta {
 
 /** Create the builder passed to the definition callback. */
 export function createBuilder(): IBuilder {
-  return Object.freeze({ arg, flag, command, meta });
+  return Object.freeze({ arg, flag, rest, command, meta });
 }

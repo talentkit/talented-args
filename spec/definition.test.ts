@@ -330,3 +330,32 @@ describe('program definition', () => {
     expect([...schema.rootActive.negations.keys()]).toEqual(['no-color']);
   });
 });
+
+describe('customize', () => {
+  const program = () => talentedArgs({ name: 'Custom' }, ta => ({ run: ta.command('run', 'Run') }));
+
+  it('checks what it is given', () => {
+    expect(() => program().customize({ nope: true } as object)).toThrow(
+      /unknown customization "nope"/
+    );
+    expect(() => program().customize({ formatSection: 'x' } as object)).toThrow(
+      /"formatSection" must be a function/
+    );
+  });
+
+  it('returns a new program, and keeps what an earlier call set', () => {
+    const plain = program();
+    const custom = plain
+      .customize({
+        formatSection: (content, { type }) => {
+          if (type === 'footer') {
+            content.push('Custom footer');
+          }
+        },
+      })
+      .customize({});
+    expect(plain.help()).not.toContain('Custom footer');
+    expect(custom.help()).toContain('Custom footer');
+    expect(custom.parse(['run'])).toEqual({ kind: 'parsed', command: 'run', args: { run: {} } });
+  });
+});
