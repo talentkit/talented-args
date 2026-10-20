@@ -121,7 +121,9 @@ function openScreen(appInfo: IAppInfo) {
 function logoShownIn(lines: readonly string[], logo: readonly string[]): boolean {
   let from = 0;
   for (const logoLine of logo.filter(line => line.trim())) {
-    const found = lines.findIndex((line, index) => index >= from && line.includes(logoLine));
+    const found = lines.findIndex(
+      (line, index) => index >= from && line.includes(logoLine.trimEnd())
+    );
     if (found < 0) {
       return false;
     }
@@ -194,14 +196,14 @@ describe.each(LOGO_FILES)('logo %s', file => {
     for (const line of logo) {
       // eslint-disable-next-line no-control-regex
       expect(line).not.toMatch(/[\u0000-\u001f\u007f﻿]/);
-      expect(line).toBe(line.trimEnd());
     }
-    if (logo.length) {
-      expect(logo[0]).not.toBe('');
-      expect(logo[logo.length - 1]).not.toBe('');
-      // Remove shared indentation so the logo sits directly beside the banner text.
-      expect(logo.some(line => line !== '' && !line.startsWith(' '))).toBe(true);
-    }
+  });
+
+  it('keeps every line of the file, blank or not', () => {
+    const source = libFs.readFileSync(libPath.join(LOGO_DIR, file), 'utf8');
+    // The line break that ends the file doesn't start another line.
+    const lineCount = source.replace(/(\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;
+    expect([0, lineCount]).toContain(logo.length);
   });
 
   describe.each(LOGO_POSITIONS)('positioned %s', logoPosition => {

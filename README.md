@@ -557,6 +557,10 @@ The guide checks that you defined every property, even the optional ones. You ca
 
 ### Release log
 
+#### 0.4.2-beta
+
+- Show the logo with its whitespace as written. Indentation, blank lines and trailing spaces are no longer trimmed.
+
 #### 0.4.1-beta
 
 - Add `logoPosition`, to show the logo above or below the banner text instead of on the right.

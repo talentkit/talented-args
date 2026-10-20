@@ -38,7 +38,7 @@ function setup<TShape extends IShape>(
 }
 
 describe('logo options', () => {
-  it('cleans direct logo text for help and interactive mode', async () => {
+  it('cleans direct logo text, keeping its whitespace, for help and interactive mode', async () => {
     const { program, runtime } = setup(
       defineCommands,
       {},
@@ -53,7 +53,13 @@ describe('logo options', () => {
     }
 
     expect(await exitCodeOf(() => program.parseOrDie(ARGV))).toBe(130);
-    expect(runtime.tuiRuns[0]?.appInfo.logo).toEqual(['LOGO', '  mark']);
+    expect(runtime.tuiRuns[0]?.appInfo.logo).toEqual(['', '    LOGO  ', '      mark  ', '']);
+  });
+
+  it('shows no logo when it has nothing visible', () => {
+    const { program } = setup(defineCommands, {}, { logo: '  \n\t\n\x1b[31m \n' });
+    const { program: expected } = setup(defineCommands, {}, { logo: '' });
+    expect(program.help()).toBe(expected.help());
   });
 
   it('puts the logo where it is told, in help and interactive mode', async () => {

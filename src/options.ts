@@ -219,7 +219,7 @@ export interface IAppInfo {
   readonly description: string;
   readonly version: string;
 
-  /** Logo lines with shared indentation, trailing spaces, and surrounding blank lines removed. */
+  /** Logo lines with their whitespace as written, or none when the logo has nothing visible. */
   readonly logo: readonly string[];
 
   readonly logoPosition: ILogoPosition;
@@ -313,25 +313,17 @@ function expandTabs(line: string): string {
 }
 
 /**
- * Prepare logo text for display. Remove a leading byte order mark and terminal escape codes,
- * expand tabs to spaces, and remove other nonprinting control characters.
- * Trim surrounding blank lines, trailing spaces, and shared indentation.
+ * Prepare logo text for display. Remove a leading byte order mark, the line break that ends the text,
+ * terminal escape codes, and other nonprinting control characters. Expand tabs to spaces.
+ * Keep the rest of the whitespace as the author laid it out. A logo with nothing visible is no logo.
  */
 export function cleanLogo(content: string): string[] {
   const lines = content
     .replace(/^\ufeff/, '')
+    .replace(/(\r\n|\r|\n)$/, '')
     .split(/\r\n|\r|\n/)
-    .map(line => expandTabs(line.replace(ESCAPE_CODES, '')).replace(CONTROL_CHARS, '').trimEnd());
-  while (lines.length && !lines[0]) {
-    lines.shift();
-  }
-  while (lines.length && !lines[lines.length - 1]) {
-    lines.pop();
-  }
-  const indent = Math.min(
-    ...lines.filter(line => line !== '').map(line => line.length - line.trimStart().length)
-  );
-  return indent > 0 && Number.isFinite(indent) ? lines.map(line => line.slice(indent)) : lines;
+    .map(line => expandTabs(line.replace(ESCAPE_CODES, '')).replace(CONTROL_CHARS, ''));
+  return lines.some(line => line.trim()) ? lines : [];
 }
 
 /**
