@@ -56,6 +56,19 @@ describe('logo options', () => {
     expect(runtime.tuiRuns[0]?.appInfo.logo).toEqual(['LOGO', '  mark']);
   });
 
+  it('puts the logo where it is told, in help and interactive mode', async () => {
+    const { program, runtime } = setup(
+      defineCommands,
+      {},
+      { logo: 'LOGO', logoPosition: 'bottom' }
+    );
+    const help = program.help().split('\n');
+    expect(help.indexOf('LOGO')).toBeGreaterThan(help.indexOf('  v1'));
+
+    expect(await exitCodeOf(() => program.parseOrDie(ARGV))).toBe(130);
+    expect(runtime.tuiRuns[0]?.appInfo.logoPosition).toBe('bottom');
+  });
+
   it.each(['DIRECT', ''])('prefers direct logo text %p over the path', logo => {
     const { program } = setup(defineCommands, {}, { logo, logoPath: '/nonexistent/logo.txt' });
     const { program: expected } = setup(defineCommands, {}, { logo });

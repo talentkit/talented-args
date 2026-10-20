@@ -11,6 +11,10 @@ export type IMissingCommandPolicy = 'tui' | 'error' | 'none';
 
 export const MISSING_COMMAND_POLICIES: readonly IMissingCommandPolicy[] = ['tui', 'error', 'none'];
 
+export type ILogoPosition = 'right' | 'top' | 'bottom';
+
+export const LOGO_POSITIONS: readonly ILogoPosition[] = ['right', 'top', 'bottom'];
+
 export interface IOptions {
   /**
    * Program name shown in help and interactive mode.
@@ -45,6 +49,12 @@ export interface IOptions {
    * Used when `logo` is not provided.
    */
   logoPath?: string | undefined;
+
+  /**
+   * Where to show the logo, relative to the program name, description, and version.
+   * Default: `'right'`.
+   */
+  logoPosition?: ILogoPosition | undefined;
 
   /**
    * Optionally override default styling. Set null if you want to disable all the defaults.
@@ -86,6 +96,7 @@ export interface INormalizedOptions {
   readonly version: string | undefined;
   readonly logo: string | undefined;
   readonly logoPath: string | undefined;
+  readonly logoPosition: ILogoPosition;
   readonly styles: IResolvedStyles;
   readonly missingCommandPolicy: IMissingCommandPolicy;
 
@@ -142,6 +153,17 @@ function normalizeMissingCommandPolicy(value: unknown): IMissingCommandPolicy {
   return policy;
 }
 
+function normalizeLogoPosition(value: unknown): ILogoPosition {
+  if (value === undefined) {
+    return 'right';
+  }
+  const position = LOGO_POSITIONS.find(known => known === value);
+  if (position === undefined) {
+    throw new DefinitionError(`option "logoPosition" must be ${quoteList(LOGO_POSITIONS, 'or')}`);
+  }
+  return position;
+}
+
 export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOptions {
   if (!isPlainObject(rawOptions)) {
     throw new DefinitionError(`options must be given as an object`);
@@ -154,6 +176,7 @@ export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOpt
     'version',
     'logo',
     'logoPath',
+    'logoPosition',
     'styles',
     'missingCommandPolicy',
     'remember',
@@ -170,7 +193,7 @@ export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOpt
     }
   }
 
-  const { missingCommandPolicy, styles, remember } = rawOptions;
+  const { logoPosition, missingCommandPolicy, styles, remember } = rawOptions;
   if (styles !== undefined && styles !== null && !isPlainObject(styles)) {
     throw new DefinitionError(`"styles" must be given as an object lookup of style names`);
   }
@@ -182,6 +205,7 @@ export function normalizeAndValidateOptions(rawOptions: unknown): INormalizedOpt
     version: optionalString(rawOptions, 'version'),
     logo: optionalString(rawOptions, 'logo'),
     logoPath: optionalString(rawOptions, 'logoPath'),
+    logoPosition: normalizeLogoPosition(logoPosition),
     styles: resolveStyles(styles),
     missingCommandPolicy: normalizeMissingCommandPolicy(missingCommandPolicy),
     remember: normalizeRemember(remember),
@@ -197,6 +221,8 @@ export interface IAppInfo {
 
   /** Logo lines with shared indentation, trailing spaces, and surrounding blank lines removed. */
   readonly logo: readonly string[];
+
+  readonly logoPosition: ILogoPosition;
 }
 
 interface IPackageInfo {
@@ -330,5 +356,6 @@ export function getAppInfo(
     description: options.description ?? packageInfo.description ?? '',
     version: options.version ?? (packageInfo.version ? 'v' + packageInfo.version : ''),
     logo: options.logo !== undefined ? cleanLogo(options.logo) : loadLogo(options.logoPath),
+    logoPosition: options.logoPosition,
   };
 }

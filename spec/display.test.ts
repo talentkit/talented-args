@@ -27,6 +27,7 @@ const APP_INFO: IAppInfo = {
     'This is just an app to test out some things.\nAlso commands.\n\nNot overly serious TBH.',
   version: 'v123',
   logo: LOGO,
+  logoPosition: 'right',
 };
 
 const compiled = compile({}, ta => {
@@ -256,10 +257,47 @@ describe('banner', () => {
     expect(Math.max(...tooNarrow.map(text.width))).toBeLessThanOrEqual(15);
   });
 
+  it('puts the logo above or below the text when asked', () => {
+    const top = renderBanner(context(80, { appInfo: { ...APP_INFO, logoPosition: 'top' } }));
+    expect(top).toEqual([
+      ...LOGO,
+      '',
+      'My awesome app with commands',
+      '',
+      '  This is just an app to test out some things.',
+      '  Also commands.',
+      '',
+      '  Not overly serious TBH.',
+      '',
+      '  v123',
+    ]);
+
+    const bottom = renderBanner(context(80, { appInfo: { ...APP_INFO, logoPosition: 'bottom' } }));
+    expect(bottom).toEqual([...top.slice(LOGO.length), '', ...LOGO]);
+  });
+
+  it('keeps the help banner as wide as the text or the logo above or below it', () => {
+    const wideLogo = ['#'.repeat(70)];
+    for (const logoPosition of ['top', 'bottom'] as const) {
+      const appInfo = { ...APP_INFO, logoPosition };
+      const lines = renderHelp(context(200, { appInfo }), null).split('\n');
+      expect(lines).toContain(LOGO[4]);
+      expect(lines).toContain('  This is just an app to test out some things.');
+
+      const wide = renderHelp(context(200, { appInfo: { ...appInfo, logo: wideLogo } }), null);
+      expect(wide.split('\n')).toContain(wideLogo[0]);
+      // A logo too wide for the screen is left out.
+      const narrow = renderHelp(context(60, { appInfo: { ...appInfo, logo: wideLogo } }), null);
+      expect(narrow).not.toContain('#');
+    }
+  });
+
   it('does without the parts that are not there', () => {
     expect(
       renderBanner(
-        context(80, { appInfo: { title: 'Just a title', description: '', version: '', logo: [] } })
+        context(80, {
+          appInfo: { ...APP_INFO, title: 'Just a title', description: '', version: '', logo: [] },
+        })
       )
     ).toEqual(['', 'Just a title']);
   });
@@ -268,6 +306,7 @@ describe('banner', () => {
     const wide = renderBanner(
       context(60, {
         appInfo: {
+          ...APP_INFO,
           title: '日本語のタイトル',
           description: '説明です',
           version: '',

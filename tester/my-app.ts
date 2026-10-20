@@ -2,6 +2,7 @@
 
 import * as libPath from 'path';
 
+import type { TalentedArgOptions } from '../src';
 import { formatters, talentedArgs } from '../src';
 
 let program = talentedArgs(
@@ -14,6 +15,8 @@ let program = talentedArgs(
     logoPath: process.env['LOGO']
       ? libPath.resolve(__dirname, '../spec/fixtures/logos', `${process.env['LOGO']}.txt`)
       : libPath.resolve(__dirname, 'my_ascii.txt'),
+    // Set LOGO_POSITION=top or LOGO_POSITION=bottom to move the logo off the right side.
+    logoPosition: process.env['LOGO_POSITION'] as TalentedArgOptions['logoPosition'],
     styles: {
       banner_title: ['bgRedBright', 'whiteBright', 'underline'],
       banner_logo: ['red'],

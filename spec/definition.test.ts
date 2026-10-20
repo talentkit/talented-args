@@ -129,6 +129,12 @@ describe('program definition', () => {
     expect(() => compile({ logo } as object, () => ({}))).toThrow(/option "logo" must be a string/);
   });
 
+  it.each(['left', 'Top', null, 1])('rejects a logo position it does not know: %p', position => {
+    expect(() => compile({ logoPosition: position } as object, () => ({}))).toThrow(
+      /option "logoPosition" must be "right", "top" or "bottom"$/
+    );
+  });
+
   it('checks what it is told to remember with', () => {
     const define = (remember: unknown) => () => compile({ remember } as object, () => ({}));
     for (const valid of [true, false, undefined, 'state.json', { load: () => null }]) {

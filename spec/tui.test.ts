@@ -231,7 +231,7 @@ describe('interactive mode screen', () => {
       const t = open({
         columns: 100,
         rows: 30,
-        appInfo: { title: 'Cat', description: 'Meows', version: 'v9', logo },
+        appInfo: { ...TEST_APP_INFO, title: 'Cat', description: 'Meows', version: 'v9', logo },
       });
       const face = t.find('( o.o )');
       expect(face.look).toEqual({ ...PLAIN, color: BRIGHT_CYAN });

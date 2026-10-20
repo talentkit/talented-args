@@ -141,6 +141,7 @@ export const TEST_APP_INFO: IAppInfo = {
   description: 'An app that exists for tests',
   version: 'v1.2.3',
   logo: [],
+  logoPosition: 'right',
 };
 
 export interface ITestScreen {

@@ -3,7 +3,13 @@ import libPath from 'node:path';
 
 import { IBuilder } from '../src/descriptors';
 import { IDisplayContext, renderHelp } from '../src/display';
-import { IAppInfo, getAppInfo, normalizeAndValidateOptions } from '../src/options';
+import {
+  IAppInfo,
+  ILogoPosition,
+  LOGO_POSITIONS,
+  getAppInfo,
+  normalizeAndValidateOptions,
+} from '../src/options';
 import { bindTokens } from '../src/parse';
 import { createStyleSpecPainter, paintNothing } from '../src/styling';
 import { createTextTools } from '../src/terminal';
@@ -20,7 +26,7 @@ import { compile } from './test_tools';
 
 /**
  * Load logo fixtures through the application API and render them in help and the editor,
- * testing varied logo shapes and terminal dimensions.
+ * testing varied logo shapes, positions and terminal dimensions.
  */
 
 const LOGO_DIR = libPath.join(__dirname, 'fixtures', 'logos');
@@ -56,13 +62,14 @@ function defineDemo(ta: IBuilder) {
 
 const compiled = compile({}, defineDemo);
 
-function appInfoWith(file: string): IAppInfo {
+function appInfoWith(file: string, logoPosition: ILogoPosition = 'right'): IAppInfo {
   return getAppInfo(
     normalizeAndValidateOptions({
       name: 'Logo test',
       description: 'Checks that a logo of this shape fits wherever it is shown',
       version: 'v1',
       logoPath: libPath.join(LOGO_DIR, file),
+      logoPosition,
     }),
     undefined
   );
@@ -166,8 +173,7 @@ function draw(view: ITuiView, width: number, height: number): string {
 }
 
 describe.each(LOGO_FILES)('logo %s', file => {
-  const appInfo = appInfoWith(file);
-  const { logo } = appInfo;
+  const { logo } = appInfoWith(file);
   const logoWidth = Math.max(0, ...logo.map(line => text.width(line)));
 
   it('looks the same when provided as text or loaded from a path', () => {
@@ -198,61 +204,65 @@ describe.each(LOGO_FILES)('logo %s', file => {
     }
   });
 
-  it.each(HELP_WIDTHS)('fits help at %i columns, whole or not at all', width => {
-    const lines = helpBanner(appInfo, width);
-    expect(Math.max(0, ...lines.map(line => text.width(line)))).toBeLessThanOrEqual(width);
-    expect(logoShownIn(lines, logo)).toBe(logo.length > 0 && logoWidth <= width);
-  });
+  describe.each(LOGO_POSITIONS)('positioned %s', logoPosition => {
+    const appInfo = appInfoWith(file, logoPosition);
 
-  it.each(SCREEN_SIZES)('fits the interactive mode at %ix%i', (width, height) => {
-    const { theme, layout } = openScreen(appInfo);
-    const view = layout(width, height);
-    const { bounds } = view;
+    it.each(HELP_WIDTHS)('fits help at %i columns, whole or not at all', width => {
+      const lines = helpBanner(appInfo, width);
+      expect(Math.max(0, ...lines.map(line => text.width(line)))).toBeLessThanOrEqual(width);
+      expect(logoShownIn(lines, logo)).toBe(logo.length > 0 && logoWidth <= width);
+    });
 
-    for (const node of view.nodes) {
-      expect(node.x).toBeGreaterThanOrEqual(bounds.x);
-      expect(node.y).toBeGreaterThanOrEqual(bounds.y);
-      expect(node.x + node.width).toBeLessThanOrEqual(bounds.x + bounds.width);
-      expect(node.y + node.height).toBeLessThanOrEqual(bounds.y + bounds.height);
-      expect(contentWidth(node)).toBeLessThanOrEqual(node.width);
-    }
+    it.each(SCREEN_SIZES)('fits the interactive mode at %ix%i', (width, height) => {
+      const { theme, layout } = openScreen(appInfo);
+      const view = layout(width, height);
+      const { bounds } = view;
 
-    // Render the complete logo or omit it, without overlapping other content.
-    const logoNodes = view.nodes.filter(node => node.kind === 'text' && node.attr === theme.logo);
-    expect([0, logo.filter(line => line !== '').length]).toContain(logoNodes.length);
-    for (const logoNode of logoNodes) {
-      for (const other of view.nodes.filter(node => !logoNodes.includes(node))) {
-        expect(overlaps(logoNode, other)).toBe(false);
+      for (const node of view.nodes) {
+        expect(node.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(node.y).toBeGreaterThanOrEqual(bounds.y);
+        expect(node.x + node.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+        expect(node.y + node.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+        expect(contentWidth(node)).toBeLessThanOrEqual(node.width);
       }
-    }
-    if (logoNodes.length) {
-      // Reserve usable panel space before allocating logo rows.
-      const below = Math.max(...logoNodes.map(node => node.y + node.height));
-      const preview = view.nodes.find(node => node.kind === 'text' && node.role === 'preview');
-      expect((preview?.y ?? 0) - below).toBeGreaterThanOrEqual(8);
-    }
 
-    // Keep the title and focused control visible regardless of logo placement.
-    if (width >= 24 && height >= 7) {
-      expect(draw(view, width, height)).toContain('Logo test');
-      expect(
-        view.nodes.some(node => node.kind !== 'text' && sameTarget(node.target, view.focus))
-      ).toBe(true);
-    }
-  });
+      // Render the complete logo or omit it, without overlapping other content.
+      const logoNodes = view.nodes.filter(node => node.kind === 'text' && node.attr === theme.logo);
+      expect([0, logo.filter(line => line !== '').length]).toContain(logoNodes.length);
+      for (const logoNode of logoNodes) {
+        for (const other of view.nodes.filter(node => !logoNodes.includes(node))) {
+          expect(overlaps(logoNode, other)).toBe(false);
+        }
+      }
+      if (logoNodes.length) {
+        // Reserve usable panel space before allocating logo rows.
+        const below = Math.max(...logoNodes.map(node => node.y + node.height));
+        const preview = view.nodes.find(node => node.kind === 'text' && node.role === 'preview');
+        expect((preview?.y ?? 0) - below).toBeGreaterThanOrEqual(8);
+      }
 
-  it('looks right', () => {
-    const { layout } = openScreen(appInfo);
-    const screens = (
-      [
-        [80, 24],
-        [120, 40],
-      ] as const
-    ).map(
-      ([width, height]) => `--- ${width}x${height}\n${draw(layout(width, height), width, height)}`
-    );
-    const help = `--- help at 80\n${helpBanner(appInfo, 80).join('\n')}`;
-    expect(['', help, ...screens, ''].join('\n')).toMatchSnapshot();
+      // Keep the title and focused control visible regardless of logo placement.
+      if (width >= 24 && height >= 7) {
+        expect(draw(view, width, height)).toContain('Logo test');
+        expect(
+          view.nodes.some(node => node.kind !== 'text' && sameTarget(node.target, view.focus))
+        ).toBe(true);
+      }
+    });
+
+    it('looks right', () => {
+      const { layout } = openScreen(appInfo);
+      const screens = (
+        [
+          [80, 24],
+          [120, 40],
+        ] as const
+      ).map(
+        ([width, height]) => `--- ${width}x${height}\n${draw(layout(width, height), width, height)}`
+      );
+      const help = `--- help at 80\n${helpBanner(appInfo, 80).join('\n')}`;
+      expect(['', help, ...screens, ''].join('\n')).toMatchSnapshot();
+    });
   });
 });
 

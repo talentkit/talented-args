@@ -417,17 +417,18 @@ You can store strings, numbers, booleans, or arrays of strings and numbers. We s
 
 These go in the first argument to `talentedArgs()`:
 
-| Option                 | What it does                                           | Default                                        |
-| ---------------------- | ------------------------------------------------------ | ---------------------------------------------- |
-| `name`                 | Name shown in help and the editor                      | Application package name                       |
-| `description`          | Program description                                    | Application package description                |
-| `version`              | Version shown in help                                  | Application package version, prefixed with `v` |
-| `executable`           | How to start the app, shown in help and previews       | Application script filename                    |
-| `logo`                 | ASCII or Unicode logo text, as a multiline string      | Load from `logoPath` if provided               |
-| `logoPath`             | UTF-8 text file containing an ASCII or Unicode logo    | No logo                                        |
-| `styles`               | Colors and other text styles                           | Built-in styles                                |
-| `missingCommandPolicy` | What to do when there are commands but none was picked | `'tui'`                                        |
-| `remember`             | Where the editor keeps previous values                 | `false`                                        |
+| Option                 | What it does                                            | Default                                        |
+| ---------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| `name`                 | Name shown in help and the editor                       | Application package name                       |
+| `description`          | Program description                                     | Application package description                |
+| `version`              | Version shown in help                                   | Application package version, prefixed with `v` |
+| `executable`           | How to start the app, shown in help and previews        | Application script filename                    |
+| `logo`                 | ASCII or Unicode logo text, as a multiline string       | Load from `logoPath` if provided               |
+| `logoPath`             | UTF-8 text file containing an ASCII or Unicode logo     | No logo                                        |
+| `logoPosition`         | Where to put the logo: `'right'`, `'top'` or `'bottom'` | `'right'`                                      |
+| `styles`               | Colors and other text styles                            | Built-in styles                                |
+| `missingCommandPolicy` | What to do when there are commands but none was picked  | `'tui'`                                        |
+| `remember`             | Where the editor keeps previous values                  | `false`                                        |
 
 We look for the nearest readable `package.json` above your app's script. That's where the name, description, and version come from unless you give them yourself. A version you pass in is shown exactly as you wrote it.
 
@@ -555,6 +556,10 @@ const program = talentedArgs(
 The guide checks that you defined every property, even the optional ones. You can still add more. The type you get back comes from what you actually defined. The guide doesn't decide which values the user has to give: `.required()` does that, and `.default()` fills in a value when they don't.
 
 ### Release log
+
+#### 0.4.1-beta
+
+- Add `logoPosition`, to show the logo above or below the banner text instead of on the right.
 
 #### 0.4.0-beta
 

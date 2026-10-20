@@ -146,6 +146,7 @@ describe('interactive mode layout', () => {
 
   it('uses less space for a small form and keeps its size while editing', () => {
     const { model, layout } = open(ta => ({ port: ta.arg('--port', 'Port to use') }), {
+      ...TEST_APP_INFO,
       title: 'Tool',
       description: '',
       version: '',
@@ -433,6 +434,23 @@ describe('interactive mode layout', () => {
     expect(planHeader(widest, text, 200, 30)).toMatchObject({ logo: 'none', width: 120 });
   });
 
+  it('puts the logo above or below the banner text when asked', () => {
+    const top = { ...TEST_APP_INFO, logo: LOGO, logoPosition: 'top' as const };
+    const bottom = { ...top, logoPosition: 'bottom' as const };
+    expect(planHeader(top, text, 120, 40)).toMatchObject({ logo: 'above', width: 80 });
+    expect(planHeader(bottom, text, 120, 40)).toMatchObject({ logo: 'below', width: 80 });
+    // Leave the logo out when there's no room for it and the panels.
+    expect(planHeader(top, text, 120, 20)).toMatchObject({ logo: 'none' });
+    expect(planHeader(bottom, text, 120, 20)).toMatchObject({ logo: 'none' });
+
+    const lines = draw(open(defineDemo, bottom).layout(120, 40), 120, 40).map(line => line.trim());
+    const title = lines.indexOf('Test app');
+    const face = lines.findIndex(line => line.includes('( o.o )'));
+    expect(lines.indexOf('v1.2.3')).toBeGreaterThan(title);
+    expect(face).toBeGreaterThan(lines.indexOf('v1.2.3'));
+    expect(face).toBeLessThan(lines.findIndex(line => line.includes('Commands')));
+  });
+
   it('says so when the screen is too small for anything', () => {
     const { layout } = open();
     for (const [width, height] of [
@@ -627,7 +645,7 @@ describe('interactive mode theme', () => {
 });
 
 describe('interactive mode header and footer', () => {
-  const APP: IAppInfo = { title: 'Tool', description: '', version: 'v1', logo: [] };
+  const APP: IAppInfo = { ...TEST_APP_INFO, title: 'Tool', description: '', version: 'v1' };
   const { banner, text: line, title, row } = formatters;
   /** A string as formatSection hands it to interactive mode. */
   const raw = (content: string): IRawContent => ({ kind: 'raw', text: content });

@@ -282,7 +282,7 @@ export interface IBannerPart {
 
 export interface IBannerLayout {
   readonly rows: readonly (readonly IBannerPart[])[];
-  readonly logo: 'beside' | 'above' | 'none';
+  readonly logo: 'beside' | 'above' | 'below' | 'none';
   readonly textWidth: number;
 }
 
@@ -290,7 +290,10 @@ export interface IBannerLayout {
 export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number): IBannerLayout {
   const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
   const showLogo = appInfo.logo.length > 0 && logoWidth <= width;
-  const sideBySide = showLogo && width - logoWidth - BANNER_LOGO_GAP >= BANNER_MIN_TEXT_WIDTH;
+  const sideBySide =
+    showLogo &&
+    appInfo.logoPosition === 'right' &&
+    width - logoWidth - BANNER_LOGO_GAP >= BANNER_MIN_TEXT_WIDTH;
   // Align the logo with the right edge, and let the text fill the space up to it.
   const textWidth = sideBySide ? width - logoWidth - BANNER_LOGO_GAP : width;
   const part = (x: number, content: string, style: IBannerPart['style']): IBannerPart => ({
@@ -319,11 +322,11 @@ export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number)
     return { rows, logo: 'none', textWidth };
   }
   if (!sideBySide) {
-    return {
-      rows: [...appInfo.logo.map(line => [part(0, line, 'logo')]), ...rows],
-      logo: 'above',
-      textWidth,
-    };
+    const logoRows = appInfo.logo.map(line => [part(0, line, 'logo')]);
+    // A logo on the right that doesn't fit beside the text goes on top.
+    return appInfo.logoPosition === 'bottom'
+      ? { rows: [...rows, [], ...logoRows], logo: 'below', textWidth }
+      : { rows: [...logoRows, ...rows], logo: 'above', textWidth };
   }
   appInfo.logo.forEach((line, index) => {
     const row = rows[index] ?? [];
@@ -337,7 +340,10 @@ export function layoutBanner(appInfo: IAppInfo, text: ITextTools, width: number)
   return { rows, logo: 'beside', textWidth };
 }
 
-/** Banner width that fits the text without needless wrapping, with the logo right after it. */
+/**
+ * Banner width that fits the text without needless wrapping, with the logo right after it,
+ * or as wide as the logo above or below it.
+ */
 export function preferredBannerWidth(appInfo: IAppInfo, text: ITextTools): number {
   const logoWidth = Math.max(0, ...appInfo.logo.map(line => text.width(line)));
   const textWidth = Math.min(
@@ -349,10 +355,15 @@ export function preferredBannerWidth(appInfo: IAppInfo, text: ITextTools): numbe
       text.width(appInfo.version) + INDENT.length
     )
   );
-  return appInfo.logo.length ? textWidth + BANNER_LOGO_GAP + logoWidth : textWidth;
+  if (!appInfo.logo.length) {
+    return textWidth;
+  }
+  return appInfo.logoPosition === 'right'
+    ? textWidth + BANNER_LOGO_GAP + logoWidth
+    : Math.max(textWidth, logoWidth);
 }
 
-/** Help banner with title, description, version, and an optional logo on the right. */
+/** Help banner with title, description, version, and an optional logo. */
 export function renderBanner(context: IDisplayContext): string[] {
   const { appInfo, painter, text, width } = context;
   const painters = {

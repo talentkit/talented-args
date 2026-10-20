@@ -785,14 +785,14 @@ export function planHeader(
       return { ...beside, width: besideWidth };
     }
 
-    const aboveWidth = Math.min(width, Math.max(FALLBACK_WIDTH, logoWidth + 2));
-    const above = withGap(layoutBanner(info, text, aboveWidth));
+    const stackedWidth = Math.min(width, Math.max(FALLBACK_WIDTH, logoWidth + 2));
+    const stacked = withGap(layoutBanner(info, text, stackedWidth));
     if (
-      aboveWidth <= MAX_SCREEN_WIDTH &&
-      above.logo === 'above' &&
-      height - above.rows.length - footerHeight >= Math.min(panelRows, MIN_PANEL_ROWS)
+      stackedWidth <= MAX_SCREEN_WIDTH &&
+      (stacked.logo === 'above' || stacked.logo === 'below') &&
+      height - stacked.rows.length - footerHeight >= Math.min(panelRows, MIN_PANEL_ROWS)
     ) {
-      return { ...above, width: aboveWidth };
+      return { ...stacked, width: stackedWidth };
     }
   }
 
