@@ -19,7 +19,7 @@ import {
 } from './sections';
 import { IResolvedStyles, ITextAttr, PLAIN_ATTR } from './styling';
 import { ITextTools, padEnd } from './tools';
-import { ITuiButton, ITuiField, TUI_BUTTONS, TuiModel } from './tui_model';
+import { ITuiButton, ITuiEntry, ITuiField, TUI_BUTTONS, TuiModel } from './tui_model';
 
 /**
  * Build positioned and styled view nodes from the editor model.
@@ -83,7 +83,7 @@ export function createTheme(styles: IResolvedStyles): ITuiTheme {
     rowName: styles.command_name,
     frame: { ...PLAIN_ATTR, dim: true },
     frameActive: accented,
-    panelTitle: { ...PLAIN_ATTR, dim: true },
+    panelTitle: PLAIN_ATTR,
     panelTitleActive: strong,
     selected: strong,
     focused: { ...strong, inverse: true },
@@ -101,6 +101,8 @@ export interface IGlyphs {
   readonly topRight: string;
   readonly bottomLeft: string;
   readonly bottomRight: string;
+  readonly teeLeft: string;
+  readonly teeRight: string;
   readonly horizontal: string;
   readonly vertical: string;
 
@@ -125,6 +127,8 @@ export const UNICODE_GLYPHS: IGlyphs = {
   topRight: '╮',
   bottomLeft: '╰',
   bottomRight: '╯',
+  teeLeft: '├',
+  teeRight: '┤',
   horizontal: '─',
   vertical: '│',
   marker: '▸',
@@ -142,6 +146,8 @@ export const ASCII_GLYPHS: IGlyphs = {
   topRight: '+',
   bottomLeft: '+',
   bottomRight: '+',
+  teeLeft: '+',
+  teeRight: '+',
   horizontal: '-',
   vertical: '|',
   marker: '>',
@@ -241,8 +247,8 @@ const MIN_INPUT_WIDTH = 8;
 const MAX_HINT_WIDTH = 32;
 const MIN_HINT_WIDTH = 6;
 
-/** Maximum field help lines, provided enough rows remain for the field list. */
-const MAX_HELP_LINES = 2;
+/** Maximum help lines inside the options panel, provided enough rows remain for the field list. */
+const MAX_HELP_LINES = 4;
 const MIN_LIST_ROWS = 3;
 
 const BUTTON_LABELS: Readonly<Record<ITuiButton, string>> = {
@@ -437,12 +443,31 @@ function layoutCommands(canvas: Canvas, model: TuiModel, context: ILayoutContext
 }
 
 type IFieldRow =
+  | { readonly kind: 'details'; readonly text: string }
+  | { readonly kind: 'divider' }
   | { readonly kind: 'field'; readonly field: ITuiField; readonly index: number }
   | { readonly kind: 'heading'; readonly title: string }
+  | { readonly kind: 'empty'; readonly text: string }
   | { readonly kind: 'blank' };
 
-function fieldRows(fields: readonly ITuiField[]): IFieldRow[] {
+function fieldRows(
+  entry: ITuiEntry,
+  fields: readonly ITuiField[],
+  text: ITextTools,
+  headerWidth: number
+): IFieldRow[] {
   const rows: IFieldRow[] = [];
+  const details = entry.command ? entry.details.trim() : '';
+  if (details) {
+    for (const line of text.wrap(details, Math.max(1, headerWidth))) {
+      rows.push({ kind: 'details', text: line });
+    }
+    rows.push({ kind: 'divider' });
+  }
+  if (!fields.length) {
+    rows.push({ kind: 'empty', text: 'There are no options to fill in.' });
+    return rows;
+  }
   const hasBothGroups =
     fields.some(field => field.group === 'command') &&
     fields.some(field => field.group === 'common');
@@ -513,15 +538,17 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
   const innerX = rect.x + 1;
   const nameX = innerX + 1;
 
-  const rows = fieldRows(fields);
+  const helpWidth = innerWidth - 2;
+  const rows = fieldRows(entry, fields, text, helpWidth);
 
   // Reserve help space for the longest explanation available for this command,
   // so moving focus does not shift the field rows.
-  const helpWidth = innerWidth - 2;
-  const helpHeight = helpHeightFor(model.possibleHelp, text, helpWidth);
-  const withHelp =
-    helpHeight > 0 &&
-    innerHeight - helpHeight - 1 >= Math.min(Math.max(rows.length, 1), MIN_LIST_ROWS);
+  const minListRows = Math.min(Math.max(rows.length, 1), MIN_LIST_ROWS);
+  const helpHeight = Math.min(
+    helpHeightFor(model.possibleHelp, text, helpWidth),
+    Math.max(0, innerHeight - minListRows - 1)
+  );
+  const withHelp = helpHeight > 0;
   const visible = withHelp ? innerHeight - helpHeight - 1 : innerHeight;
   if (withHelp) {
     const lines = text.wrap(model.help, helpWidth);
@@ -539,13 +566,19 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
 
   const focusedRow = rows.findIndex(row => row.kind === 'field' && row.index === model.fieldIndex);
   scroll.fields = scrollTo(scroll.fields, Math.max(0, focusedRow), visible, rows.length);
-  if (scroll.fields > 0 && rows[scroll.fields]?.kind === 'heading') {
+  if (model.fieldIndex === 0 && focusedRow >= 0 && focusedRow < visible) {
+    // Keep the command header above the first field visible whenever both fit on screen.
+    scroll.fields = 0;
+  } else if (scroll.fields > 0 && rows[scroll.fields]?.kind === 'divider') {
+    // Avoid leaving a bare divider directly under the top panel border when scrolled past the header.
+    scroll.fields = Math.min(rows.length - 1, scroll.fields + 1);
+  } else if (scroll.fields > 0 && rows[scroll.fields]?.kind === 'heading') {
     // Keep the blank row above a group heading visible so the heading is distinct from fields.
     scroll.fields = Math.max(0, scroll.fields - 1);
   }
 
   const title = entry.command
-    ? [entry.label, entry.summary].filter(Boolean).join(` ${glyphs.separator} `)
+    ? entry.label
     : model.entries.length > 1
     ? 'Options without a command'
     : 'Options';
@@ -554,23 +587,14 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
     down: scroll.fields + visible < rows.length,
   });
 
-  if (!fields.length) {
-    canvas.text(
-      innerX + 1,
-      rect.y + 1,
-      innerWidth - 2,
-      'There are no options to fill in.',
-      theme.muted
-    );
-    return;
-  }
-
   // Allocate columns for the marker, option name, value, and remaining hint space.
   const nameOf = (field: ITuiField) => field.name + (field.required ? ' *' : '');
-  const nameWidth = Math.min(
-    Math.max(...fields.map(field => text.width(nameOf(field)))),
-    Math.max(8, Math.floor(innerWidth * 0.45))
-  );
+  const nameWidth = fields.length
+    ? Math.min(
+        Math.max(...fields.map(field => text.width(nameOf(field)))),
+        Math.max(8, Math.floor(innerWidth * 0.45))
+      )
+    : 0;
   const valueX = nameX + 2 + nameWidth + 2;
   const room = innerX + innerWidth - 1 - valueX;
   // Allocate hint space while preserving enough width to edit values.
@@ -587,11 +611,30 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
   );
   const hintX = valueX + inputWidth + 2;
   const hintWidth = innerX + innerWidth - 1 - hintX;
-  const flagWidth = Math.max(...fields.map(field => text.width(checkbox(field, null))));
+  const flagWidth = Math.max(0, ...fields.map(field => text.width(checkbox(field, null))));
 
   rows.slice(scroll.fields, scroll.fields + visible).forEach((row, offset) => {
     const y = rect.y + 1 + offset;
     if (row.kind === 'blank') {
+      return;
+    }
+    if (row.kind === 'details') {
+      canvas.text(nameX, y, innerWidth - 2, row.text, theme.muted);
+      return;
+    }
+    if (row.kind === 'divider') {
+      const frameAttr = active ? theme.frameActive : theme.frame;
+      canvas.text(
+        rect.x,
+        y,
+        rect.width,
+        glyphs.teeLeft + glyphs.horizontal.repeat(innerWidth) + glyphs.teeRight,
+        frameAttr
+      );
+      return;
+    }
+    if (row.kind === 'empty') {
+      canvas.text(nameX, y, innerWidth - 2, row.text, theme.muted);
       return;
     }
     if (row.kind === 'heading') {
@@ -912,9 +955,10 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
   const leftWidth = sideBySide ? commandPanelWidth(model, text, width) : 0;
   const fieldsHeight = Math.max(
     ...model.entries.map(entry => {
-      const helpHeight = helpHeightFor(model.possibleHelpFor(entry), text, width - leftWidth - 4);
+      const contentWidth = Math.max(1, width - leftWidth - 4);
+      const helpHeight = helpHeightFor(model.possibleHelpFor(entry), text, contentWidth);
       return (
-        Math.max(1, fieldRows(model.fieldsFor(entry)).length) +
+        Math.max(1, fieldRows(entry, model.fieldsFor(entry), text, contentWidth).length) +
         (helpHeight ? helpHeight + 1 : 0) +
         2
       );

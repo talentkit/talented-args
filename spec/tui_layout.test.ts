@@ -212,9 +212,11 @@ describe('interactive mode layout', () => {
       '',
       '  v1.2.3',
       '',
-      '╭─ Commands ───────────╮╭─ serve · Start the backend server ───────────────────╮',
-      '│ ▸ serve              ││   --port *   ________________________  number        │',
-      '│   restore-db-prepare ││   --host     ________________________  default: loc… │',
+      '╭─ Commands ───────────╮╭─ serve ──────────────────────────────────────────────╮',
+      '│ ▸ serve              ││ Start the backend server                             │',
+      '│   restore-db-prepare │├──────────────────────────────────────────────────────┤',
+      '│                      ││   --port *   ________________________  number        │',
+      '│                      ││   --host     ________________________  default: loc… │',
       '│                      ││   --verbose  [ ]                                     │',
       '│                      ││   --color    [ ]                                     │',
       '│                      ││   --token    ________________________                │',
@@ -234,19 +236,19 @@ describe('interactive mode layout', () => {
     const { model, layout } = open();
     model.handleKey('ENTER', false);
     const port = draw(layout(80, 25), 80, 25);
-    expect(port.slice(15, 18)).toEqual([
+    expect(port.slice(17, 20)).toEqual([
       '│                      ││   --env      ________________________                │',
       '│                      ││                                                      │',
       '│                      ││ Port to use                                          │',
     ]);
     model.handleKey('DOWN', false);
     const host = draw(layout(80, 25), 80, 25);
-    expect(host[17]).toBe(
+    expect(host[19]).toBe(
       '│                      ││ Host on which to serve                               │'
     );
-    expect(host.slice(0, 17)).toEqual(
+    expect(host.slice(0, 19)).toEqual(
       port
-        .slice(0, 17)
+        .slice(0, 19)
         .map(line => line.replace('▸ --port', '  --port').replace('  --host', '▸ --host'))
     );
   });
@@ -381,12 +383,14 @@ describe('interactive mode layout', () => {
 
     model.handleKey('ENTER', false);
     const fields = draw(layout(50, 14), 50, 14);
-    expect(fields[2]).toBe('╭─ serve · Start the backend server ─────────────╮');
-    expect(fields[3]).toMatch(/^│ ▸ --port \*\s+_+\s+number\s+│$/);
+    expect(fields[2]).toBe('╭─ serve ────────────────────────────────────────╮');
+    expect(fields[3]).toBe('│ Start the backend server                       │');
+    expect(fields[4]).toBe('├────────────────────────────────────────────────┤');
+    expect(fields[5]).toMatch(/^│ ▸ --port \*\s+_+\s+number\s+│$/);
     expect(fields.join('\n')).not.toContain('Commands');
 
     model.handleKey('TAB', false);
-    expect(draw(layout(50, 14), 50, 14)[2]).toContain('serve · Start');
+    expect(draw(layout(50, 14), 50, 14)[2]).toContain('╭─ serve ─');
   });
 
   it('gives up the extras as the screen gets shorter', () => {
@@ -490,12 +494,99 @@ describe('interactive mode layout', () => {
     ]);
   });
 
+  it('shows command details (or summary fallback) muted above a divider at the top of the options panel', () => {
+    const longSummary =
+      'Find what checkouts that no longer exist still hold: databases, ports, PM2 processes, and other leftover resources.';
+    const { model, layout, theme } = open(ta => ({
+      cleanup: ta.command('cleanup', longSummary, {
+        apply: ta.flag('--apply', 'Drop and release them'),
+      }),
+      setup: ta.command(
+        'setup',
+        {
+          summary: 'Set up an instance',
+          details:
+            'Claims ports, writes settings, installs dependencies, creates and seeds a fresh database, and registers PM2 processes with --pm2.',
+        },
+        { pm2: ta.flag('--pm2', 'Register with PM2') }
+      ),
+    }));
+
+    const rightPanelText = (lines: string[]) =>
+      lines
+        .filter(line => line.includes('││'))
+        .map(line => line.split('││')[1]?.replace(/│$/, '').trim() ?? '')
+        .join(' ');
+
+    const cleanupView = layout(80, 25);
+    const cleanupLines = draw(cleanupView, 80, 25);
+    const titleRow = cleanupLines.find(line => line.includes('╭─ Commands'));
+    expect(titleRow).toMatch(/╭─ cleanup ─+╮$/);
+    // The full summary wraps at the top of the right panel in muted text, separated from options by a divider.
+    expect(rightPanelText(cleanupLines)).toContain(longSummary);
+    const summaryIndex = cleanupLines.findIndex(line => line.includes('Find what checkouts'));
+    const dividerIndex = cleanupLines.findIndex(line => line.includes('├─'));
+    const applyIndex = cleanupLines.findIndex(line => line.includes('--apply'));
+    expect(summaryIndex).toBeGreaterThan(0);
+    expect(dividerIndex).toBeGreaterThan(summaryIndex);
+    expect(applyIndex).toBe(dividerIndex + 1);
+
+    const cleanupNodes = cleanupView.nodes.filter((node): node is ITextNode => node.kind === 'text');
+    expect(cleanupNodes.find(node => node.lines[0]?.includes('Find what checkouts'))?.attr).toEqual(
+      theme.muted
+    );
+    expect(cleanupNodes.find(node => node.lines[0]?.startsWith('├─'))?.attr).toEqual(theme.frame);
+
+    // Entering the options switches the divider to the active frame color while showing option help at the bottom.
+    model.handleKey('ENTER', false);
+    const focusedCleanupView = layout(80, 25);
+    const focusedCleanup = draw(focusedCleanupView, 80, 25);
+    expect(rightPanelText(focusedCleanup)).toContain(longSummary);
+    expect(rightPanelText(focusedCleanup)).toContain('Drop and release them');
+    const focusedCleanupNodes = focusedCleanupView.nodes.filter(
+      (node): node is ITextNode => node.kind === 'text'
+    );
+    expect(focusedCleanupNodes.find(node => node.lines[0]?.startsWith('├─'))?.attr).toEqual(
+      theme.frameActive
+    );
+
+    // Commands with separate details show only details (matching CLI command help), without repeating summary.
+    model.handleKey('ESCAPE', false);
+    model.handleKey('DOWN', false);
+    const setupView = layout(80, 25);
+    const setupLines = draw(setupView, 80, 25);
+    expect(setupLines.find(line => line.includes('╭─ Commands'))).toMatch(/╭─ setup ─+╮$/);
+    const setupDetailsRow = setupLines.findIndex(line => line.includes('Claims ports'));
+    const setupDividerRow = setupLines.findIndex(line => line.includes('├─'));
+    const setupPm2Row = setupLines.findIndex(line => line.includes('--pm2  [ ]'));
+    expect(setupDetailsRow).toBeGreaterThan(0);
+    expect(setupDividerRow).toBeGreaterThan(setupDetailsRow);
+    expect(setupPm2Row).toBe(setupDividerRow + 1);
+    expect(rightPanelText(setupLines)).not.toContain('Set up an instance');
+    expect(rightPanelText(setupLines)).toContain(
+      'Claims ports, writes settings, installs dependencies, creates and seeds a fresh database, and registers PM2 processes with --pm2.'
+    );
+
+    const setupNodes = setupView.nodes.filter((node): node is ITextNode => node.kind === 'text');
+    expect(setupNodes.find(node => node.lines[0]?.includes('Claims ports'))?.attr).toEqual(
+      theme.muted
+    );
+
+    // Focusing an option keeps details at the top while showing option help at the bottom.
+    model.handleKey('ENTER', false);
+    const focusedSetup = draw(layout(80, 25), 80, 25);
+    expect(rightPanelText(focusedSetup)).toContain('Claims ports');
+    expect(rightPanelText(focusedSetup)).toContain('Register with PM2');
+  });
+
   it('falls back to plain ASCII', () => {
     const { model, layout } = open();
     model.handleKey('ENTER', false);
     const lines = draw(layout(80, 16, ASCII_GLYPHS), 80, 16);
-    expect(lines[2]).toMatch(/^\+- Commands -+\+\+- serve \| Start the backend server -+\+$/);
-    expect(lines[3]).toMatch(/^\| > serve\s+\|\| > --port \*/);
+    expect(lines[2]).toMatch(/^\+- Commands -+\+\+- serve -+\+$/);
+    expect(lines[3]).toMatch(/^\| > serve\s+\|\| Start the backend server/);
+    expect(lines[4]).toMatch(/^\| {3}restore-db-prepare\s+\|\+-+\+$/);
+    expect(lines[5]).toMatch(/^\| +\s*\|\| > --port \*/);
     expect(lines[15]).toBe('   Up/Down move | Ctrl-U clear | Ctrl-R run | Ctrl-Y copy | Esc back');
     // eslint-disable-next-line no-control-regex
     expect(lines.join('')).toMatch(/^[\x00-\x7f]*$/);
@@ -681,9 +772,9 @@ describe('interactive mode header and footer', () => {
   it('cuts the extra text before the editor on a short terminal', () => {
     const { layout } = open(defineDemo, APP, sections);
     const roomy = draw(layout(100, 40), 100, 40);
-    const short = layout(100, roomy.length - 2);
-    const lines = draw(short, 100, roomy.length - 2);
-    expect(short.bounds.height).toBe(roomy.length - 2);
+    const short = layout(100, roomy.length - 4);
+    const lines = draw(short, 100, roomy.length - 4);
+    expect(short.bounds.height).toBe(roomy.length - 4);
     expect(lines).toContain('  …');
     expect(lines.filter(drawn => drawn.includes('[ Run ]'))).toHaveLength(1);
   });

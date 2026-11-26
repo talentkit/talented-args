@@ -557,6 +557,10 @@ The guide checks that you defined every property, even the optional ones. You ca
 
 ### Release log
 
+#### 0.5.0-beta
+
+- Change the way command summary and details and presented in TUI mode. We now display the details (or summary) at the top of the right hand tab, in a separate section.
+
 #### 0.4.2-beta
 
 - Show the logo with its whitespace as written. Indentation, blank lines and trailing spaces are no longer trimmed.

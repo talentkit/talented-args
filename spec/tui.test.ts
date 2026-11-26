@@ -92,17 +92,18 @@ describe('interactive mode screen', () => {
       const t = open();
       expect(t.lines()).toEqual([
         '',
-        '',
         'Test app',
         '',
         '  An app that exists for tests',
         '',
         '  v1.2.3',
         '',
-        '╭─ Commands ─────╮╭─ serve · Start the backend server ────────────────────────╮',
-        '│ ▸ serve        ││   --port *                             number             │',
-        '│   migrate      ││   --host                               default: localhost │',
-        '│   clean        ││   --verbose  [ ]                                          │',
+        '╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮',
+        '│ ▸ serve        ││ Start the backend server                                  │',
+        '│   migrate      │├───────────────────────────────────────────────────────────┤',
+        '│   clean        ││   --port *                             number             │',
+        '│                ││   --host                               default: localhost │',
+        '│                ││   --verbose  [ ]                                          │',
         '│                ││   --color    [ ]                                          │',
         '│                ││                                                           │',
         '│                ││ Common options                                            │',
@@ -114,7 +115,6 @@ describe('interactive mode screen', () => {
         ' $ app serve',
         '   [ Run ]  [ Copy ]  [ Cancel ]',
         '   ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel',
-        '',
         '',
       ]);
     });
@@ -163,20 +163,25 @@ describe('interactive mode screen', () => {
     it('frames the panel that has the focus in the brand color, and dims the other one', async () => {
       const t = open();
       const leftFrame = () => t.attrAt(t.find('Commands').x - 3, t.find('Commands').y);
-      const rightFrame = () => t.attrAt(t.find('serve ·').x - 3, t.find('Commands').y);
+      const rightTitle = () => t.find('─ serve ─');
+      const rightFrame = () => t.attrAt(rightTitle().x - 1, t.find('Commands').y);
       const active = { ...PLAIN, color: BRIGHT_CYAN };
       const inactive = { ...PLAIN, dim: true };
 
       expect(leftFrame()).toEqual(active);
       expect(rightFrame()).toEqual(inactive);
       expect(t.find('Commands').look).toEqual({ ...PLAIN, bold: true });
-      expect(t.find('serve · Start').look).toEqual({ ...PLAIN, dim: true });
+      expect(t.attrAt(rightTitle().x + 2, rightTitle().y)).toEqual(PLAIN);
+      expect(t.find('Start the backend server').look).toEqual({ ...PLAIN, dim: true });
+      const dividerY = t.find('Start the backend server').y + 1;
+      expect(t.attrAt(rightTitle().x + 2, dividerY)).toEqual(inactive);
 
       await t.press('ENTER');
       expect(leftFrame()).toEqual(inactive);
       expect(rightFrame()).toEqual(active);
-      expect(t.find('Commands').look).toEqual({ ...PLAIN, dim: true });
-      expect(t.find('serve · Start').look).toEqual({ ...PLAIN, bold: true });
+      expect(t.find('Commands').look).toEqual(PLAIN);
+      expect(t.attrAt(rightTitle().x + 2, rightTitle().y)).toEqual({ ...PLAIN, bold: true });
+      expect(t.attrAt(rightTitle().x + 2, dividerY)).toEqual(active);
       // Keep the selected command marked while focus moves to its options.
       expect(t.find('▸ serve').look).toEqual({ ...PLAIN, bold: true });
 
@@ -297,9 +302,7 @@ describe('interactive mode screen', () => {
       await t.type('1');
       // eslint-disable-next-line no-control-regex
       expect(t.lines().join('')).toMatch(/^[\x00-\x7f]*$/);
-      expect(t.lines()[t.find('Commands').y]).toMatch(
-        /^\+- Commands -+\+\+- serve \| Start the backend server -+\+$/
-      );
+      expect(t.lines()[t.find('Commands').y]).toMatch(/^\+- Commands -+\+\+- serve -+\+$/);
       expect(t.find('> --port').x).toBeGreaterThan(0);
 
       expect(supportsUnicode({ LANG: 'en_US.UTF-8' })).toBe(true);
@@ -313,14 +316,17 @@ describe('interactive mode screen', () => {
     it('moves through commands, and shows the options of each', async () => {
       const t = open();
       await t.press('DOWN');
-      expect(t.lines()[t.find('migrate ·').y]).toContain('migrate · Run migrations');
-      expect(t.find('--count').y).toBe(t.find('migrate ·').y + 1);
+      expect(t.lines()[t.find('─ migrate ─').y]).toMatch(/╭─ migrate ─+╮$/);
+      expect(t.find('Run migrations').y).toBe(t.find('─ migrate ─').y + 1);
+      expect(t.find('--count').y).toBe(t.find('─ migrate ─').y + 3);
       expect(previewLine(t)).toBe(' $ app migrate');
 
       await t.press('DOWN', 'DOWN', 'DOWN');
-      expect(t.lines()[t.find('clean ·').y]).toContain('clean · Clean the database');
+      expect(t.lines()[t.find('─ clean ─').y]).toMatch(/╭─ clean ─+╮$/);
+      expect(t.find('Clean the database').y).toBe(t.find('─ clean ─').y + 1);
       await t.press('UP', 'UP', 'UP', 'UP');
-      expect(t.lines()[t.find('serve ·').y]).toContain('serve · Start the backend server');
+      expect(t.lines()[t.find('─ serve ─').y]).toMatch(/╭─ serve ─+╮$/);
+      expect(t.find('Start the backend server').y).toBe(t.find('─ serve ─').y + 1);
     });
 
     it('types into the focused field, and updates the command line as it goes', async () => {
@@ -427,7 +433,7 @@ describe('interactive mode screen', () => {
         'UP',
         '7'
       );
-      expect(t.lines()[t.find('migrate ·').y]).toContain('migrate · Run migrations');
+      expect(t.lines()[t.find('─ migrate ─').y]).toMatch(/╭─ migrate ─+╮$/);
       expect(t.lines()[t.find('--count').y]).toMatch(/▸ --count {2}427 /);
       expect(t.lines()[t.find('--ids').y]).toMatch(/--ids {4}a b /);
       expect(previewLine(t)).toBe(' $ app migrate --count=427 --ids=a --ids=b');
@@ -510,7 +516,7 @@ describe('interactive mode screen', () => {
       expect(t.cursor()).toEqual({ x: t.find('8080').x + 4, y: t.find('8080').y });
 
       await t.resize(40, 12);
-      expect(t.lines()[t.find('serve ·').y]).toMatch(/^╭─ serve · Start the backend server ─+╮$/);
+      expect(t.lines()[t.find('─ serve ─').y]).toMatch(/^╭─ serve ─+╮$/);
       expect(t.lines()[t.find('--port').y]).toMatch(/^│ ▸ --port \* {3}8080 +│$/);
       await t.type('1');
       expect(t.lines().join('\n')).toContain('$ app serve --port=80801');
@@ -553,7 +559,7 @@ describe('interactive mode screen', () => {
       await t.burst(...new Array<string>(12).fill('DOWN'));
       expect(t.find('▸ command-13').look).toMatchObject({ inverse: true });
       expect(t.lines()[t.find('Commands').y]).toMatch(/↑─╮/);
-      expect(t.lines()[t.find('Commands').y]).toContain('command-13 · Command 13');
+      expect(t.lines()[t.find('Commands').y]).toContain('─ command-13 ─');
       await t.press('END');
       expect(t.find('▸ command-20').y).toBe(7);
       expect(t.lines()[8]?.trim()).toMatch(/^╰─+╯╰/);

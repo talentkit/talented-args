@@ -21,16 +21,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -42,9 +43,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -65,9 +64,11 @@ Logo test
                     ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
                     ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -78,7 +79,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -99,7 +99,6 @@ Logo test                                           ░░▓▓▓▓▓▓▓�
   v1                                                ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
                                                     ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
 --- 80x24
-
                                                     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 Logo test                                           ░░▓▓▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓▓▓░░░░
                                                     ░░▓▓██████▓▓░░▓▓██████▓▓░░░░
@@ -109,9 +108,11 @@ Logo test                                           ░░▓▓▓▓▓▓▓�
   v1                                                ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
                                                     ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -122,9 +123,7 @@ Logo test                                           ░░▓▓▓▓▓▓▓�
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 --- 120x40
-
 
 
 
@@ -142,9 +141,11 @@ Logo test                                           ░░▓▓▓▓▓▓▓�
                                                                              ░░░░▓▓▓▓▓▓░░░░░░▓▓▓▓▓▓░░░░░░
                                                                              ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
 
-              ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────────────────╮
-              │ ▸ serve        ││   --port *   ____________________________________  number             │
-              │   migrate      ││   --host     ____________________________________  default: localhost │
+              ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────────────────╮
+              │ ▸ serve        ││ Start the server                                                      │
+              │   migrate      │├───────────────────────────────────────────────────────────────────────┤
+              │                ││   --port *   ____________________________________  number             │
+              │                ││   --host     ____________________________________  default: localhost │
               │                ││   --verbose  [ ]                                                      │
               │                ││                                                                       │
               │                ││ Common options                                                        │
@@ -155,7 +156,6 @@ Logo test                                           ░░▓▓▓▓▓▓▓�
                $ app serve
                  [ Run ]  [ Copy ]  [ Cancel ]
                  ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -187,16 +187,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -208,9 +209,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -231,9 +230,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -244,7 +245,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -270,16 +270,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -291,9 +292,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -312,9 +311,11 @@ Logo test
                     ║ ＡＲＧＳ ║
                     ╚══════════╝
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -325,7 +326,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -347,7 +347,6 @@ Logo test                                                      ║ 才能引数 
   v1
 --- 80x24
 
-
                                                                    ╔══════════╗
 Logo test                                                          ║ 才能引数 ║
                                                                    ║ ＡＲＧＳ ║
@@ -355,9 +354,11 @@ Logo test                                                          ║ 才能引
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -369,9 +370,7 @@ Logo test                                                          ║ 才能引
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -388,9 +387,11 @@ Logo test                                                          ║ 才能引
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -401,7 +402,6 @@ Logo test                                                          ║ 才能引
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -428,10 +428,7 @@ Logo test
 
   v1
 --- 80x24
-╔══════════╗
-║ 才能引数 ║
-║ ＡＲＧＳ ║
-╚══════════╝
+
 
 Logo test
 
@@ -439,9 +436,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -452,8 +451,8 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
---- 120x40
 
+--- 120x40
 
 
 
@@ -472,9 +471,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -485,7 +486,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -511,19 +511,18 @@ Logo test
 red green blue
 --- 80x24
 
+
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-█▀█ █▀▀ █▄▄
-█▀▄ █▄█ █▄█
-red green blue
-
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -534,8 +533,8 @@ red green blue
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
---- 120x40
 
+--- 120x40
 
 
 
@@ -554,9 +553,11 @@ red green blue
                     █▀▄ █▄█ █▄█
                     red green blue
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -567,7 +568,6 @@ red green blue
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -589,7 +589,6 @@ Logo test                                                      █▀▄ █▄�
   v1
 --- 80x24
 
-
                                                                  █▀█ █▀▀ █▄▄
 Logo test                                                        █▀▄ █▄█ █▄█
                                                                  red green blue
@@ -597,9 +596,11 @@ Logo test                                                        █▀▄ █�
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -611,9 +612,7 @@ Logo test                                                        █▀▄ █�
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -630,9 +629,11 @@ Logo test                                                        █▀▄ █�
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -643,7 +644,6 @@ Logo test                                                        █▀▄ █�
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -669,9 +669,7 @@ Logo test
 
   v1
 --- 80x24
-█▀█ █▀▀ █▄▄
-█▀▄ █▄█ █▄█
-red green blue
+
 
 Logo test
 
@@ -679,9 +677,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -701,7 +701,6 @@ Logo test
 
 
 
-
                     █▀█ █▀▀ █▄▄
                     █▀▄ █▄█ █▄█
                     red green blue
@@ -712,9 +711,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -725,7 +726,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -750,7 +750,6 @@ Logo test
 <*>
 --- 80x24
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
@@ -759,9 +758,11 @@ Logo test
 
 <*>
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -772,9 +773,7 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 --- 120x40
-
 
 
 
@@ -792,9 +791,11 @@ Logo test
 
                     <*>
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -805,7 +806,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -828,7 +828,6 @@ Logo test
   v1
 --- 80x24
 
-
                                                                             <*>
 Logo test
 
@@ -836,9 +835,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -850,9 +851,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -869,9 +868,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -882,7 +883,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -906,7 +906,6 @@ Logo test
 
   v1
 --- 80x24
-
 <*>
 
 Logo test
@@ -915,9 +914,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -929,9 +930,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -948,9 +947,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -961,7 +962,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -986,16 +986,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1007,9 +1008,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1026,9 +1025,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1039,7 +1040,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1064,16 +1064,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1085,9 +1086,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1104,9 +1103,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1117,7 +1118,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1142,16 +1142,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1163,9 +1164,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1182,9 +1181,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1195,7 +1196,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1226,16 +1226,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1247,9 +1248,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1269,9 +1268,11 @@ Logo test
                     | || (_| | |  __/ | | | ||  __/ (_| |
                      \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1282,7 +1283,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1303,7 +1303,6 @@ Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
 
   v1
 --- 80x24
-
                                             _        _            _           _
 Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
                                            | __/ _\` | |/ _ \\ '_ \\| __/ _ \\/ _\` |
@@ -1312,9 +1311,11 @@ Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -1326,9 +1327,7 @@ Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1345,9 +1344,11 @@ Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
                                                                           \\__\\__,_|_|\\___|_| |_|\\__\\___|\\__,_|
             v1
 
-          ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────╮
-          │ ▸ serve        ││   --port *   ________________________________________  number                  │
-          │   migrate      ││   --host     ________________________________________  default: localhost      │
+          ╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────────────────────────╮
+          │ ▸ serve        ││ Start the server                                                               │
+          │   migrate      │├────────────────────────────────────────────────────────────────────────────────┤
+          │                ││   --port *   ________________________________________  number                  │
+          │                ││   --host     ________________________________________  default: localhost      │
           │                ││   --verbose  [ ]                                                               │
           │                ││                                                                                │
           │                ││ Common options                                                                 │
@@ -1358,7 +1359,6 @@ Logo test                                  | |_ __ _| | ___ _ __ | |_ ___  __| |
            $ app serve
              [ Run ]  [ Copy ]  [ Cancel ]
              ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1388,16 +1388,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1409,9 +1410,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1430,9 +1429,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1443,7 +1444,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1498,16 +1498,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1519,9 +1520,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1538,9 +1537,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1551,7 +1552,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1607,16 +1607,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -1627,7 +1628,6 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 --- 120x40
 
@@ -1640,16 +1640,17 @@ Logo test
 
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________________________  number                                      │
-│   migrate      ││   --host     ________________________________________  default: localhost                          │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                                                                   │
+│   migrate      │├────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________________________  number                                      │
+│                ││   --host     ________________________________________  default: localhost                          │
 │                ││   --verbose  [ ]                                                                                   │
 │                ││                                                                                                    │
 │                ││ Common options                                                                                     │
@@ -1660,7 +1661,6 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1716,16 +1716,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -1737,9 +1738,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1756,9 +1755,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -1769,7 +1770,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1794,16 +1794,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -1815,9 +1816,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1837,9 +1836,11 @@ Logo test
           ▀▀▀▀   ▀▀▀   ▀▀▀  ▀▀     ▀▀▀   ▀▀   ▀▀▀▀▀▀        ▀▀▀▀▀  ▀▀▀ ▀▀  ▀▀▀  ▀▀ ▀▀ ▀▀ ▀▀ ▀▀ ▀▀  ▀▀██  ▀▀▀
                                                                                                     ▀▀
 
-          ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────────────────────────╮
-          │ ▸ serve        ││   --port *   ________________________________________  number                 │
-          │   migrate      ││   --host     ________________________________________  default: localhost     │
+          ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────────────────────────╮
+          │ ▸ serve        ││ Start the server                                                              │
+          │   migrate      │├───────────────────────────────────────────────────────────────────────────────┤
+          │                ││   --port *   ________________________________________  number                 │
+          │                ││   --host     ________________________________________  default: localhost     │
           │                ││   --verbose  [ ]                                                              │
           │                ││                                                                               │
           │                ││ Common options                                                                │
@@ -1850,7 +1851,6 @@ Logo test
            $ app serve
              [ Run ]  [ Copy ]  [ Cancel ]
              ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1872,16 +1872,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -1893,9 +1894,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1914,9 +1913,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________________________  number                                      │
-│   migrate      ││   --host     ________________________________________  default: localhost                          │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                                                                   │
+│   migrate      │├────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________________________  number                                      │
+│                ││   --host     ________________________________________  default: localhost                          │
 │                ││   --verbose  [ ]                                                                                   │
 │                ││                                                                                                    │
 │                ││ Common options                                                                                     │
@@ -1927,7 +1928,6 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -1950,16 +1950,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -1971,9 +1972,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -1992,9 +1991,11 @@ Logo test
 
             v1
 
-          ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────────────────────────╮
-          │ ▸ serve        ││   --port *   ________________________________________  number                 │
-          │   migrate      ││   --host     ________________________________________  default: localhost     │
+          ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────────────────────────╮
+          │ ▸ serve        ││ Start the server                                                              │
+          │   migrate      │├───────────────────────────────────────────────────────────────────────────────┤
+          │                ││   --port *   ________________________________________  number                 │
+          │                ││   --host     ________________________________________  default: localhost     │
           │                ││   --verbose  [ ]                                                              │
           │                ││                                                                               │
           │                ││ Common options                                                                │
@@ -2005,7 +2006,6 @@ Logo test
            $ app serve
              [ Run ]  [ Copy ]  [ Cancel ]
              ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2040,16 +2040,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2061,9 +2062,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2087,9 +2086,11 @@ Logo test
 
 
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2100,7 +2101,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 "
@@ -2123,16 +2123,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -2144,9 +2145,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2166,9 +2165,11 @@ Logo test
 
 
 
-        ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────────────────────────────╮
-        │ ▸ serve        ││   --port *   ________________________________________  number                     │
-        │   migrate      ││   --host     ________________________________________  default: localhost         │
+        ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────────────────────────────╮
+        │ ▸ serve        ││ Start the server                                                                  │
+        │   migrate      │├───────────────────────────────────────────────────────────────────────────────────┤
+        │                ││   --port *   ________________________________________  number                     │
+        │                ││   --host     ________________________________________  default: localhost         │
         │                ││   --verbose  [ ]                                                                  │
         │                ││                                                                                   │
         │                ││ Common options                                                                    │
@@ -2179,7 +2180,6 @@ Logo test
          $ app serve
            [ Run ]  [ Copy ]  [ Cancel ]
            ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2214,16 +2214,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2235,9 +2236,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2260,9 +2259,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2273,7 +2274,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2311,16 +2311,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2332,8 +2333,16 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
+
+
+
+
+
+
+
+
+
 
                     Logo test
 
@@ -2341,28 +2350,11 @@ Logo test
 
                       v1
 
-                         /\\
-                        /  \\
-                       /    \\
-                      |  ()  |
-                      |      |
-                      |  TA  |
-                      |      |
-                      |  ()  |
-                      |      |
-                     /|  ||  |\\
-                    / |  ||  | \\
-                    |_|______|_|
-                       /_||_\\
-                        \\\\//
-                         \\/
-                         ::
-                         ..
-                          .
-
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2373,6 +2365,14 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
+
+
+
+
+
+
+
+
 
 "
 `;
@@ -2401,16 +2401,17 @@ Logo test                                                          /  \\
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2422,9 +2423,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2447,9 +2446,11 @@ Logo test
                                                                                             ..
                                                                                              .
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2460,7 +2461,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2497,16 +2497,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2518,9 +2519,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
                          /\\
                         /  \\
                        /    \\
@@ -2546,9 +2545,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2559,7 +2560,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 "
 `;
 
@@ -2575,16 +2575,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -2596,9 +2597,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2618,9 +2617,11 @@ Logo test
      ___|   |__| |__| |_) |___| |_| |___|  |__|   |__|   |_|   |__|  |__|    |__| |___|  |__|  |___| |_) |___|   |___
     |______________________________________________________________________________________________________________|
 
-   ╭─ Commands ─────╮╭─ serve · Start the server ───────────────────────────────────────────────────────────────────╮
-   │ ▸ serve        ││   --port *   ________________________________________  number                                │
-   │   migrate      ││   --host     ________________________________________  default: localhost                    │
+   ╭─ Commands ─────╮╭─ serve ──────────────────────────────────────────────────────────────────────────────────────╮
+   │ ▸ serve        ││ Start the server                                                                             │
+   │   migrate      │├──────────────────────────────────────────────────────────────────────────────────────────────┤
+   │                ││   --port *   ________________________________________  number                                │
+   │                ││   --host     ________________________________________  default: localhost                    │
    │                ││   --verbose  [ ]                                                                             │
    │                ││                                                                                              │
    │                ││ Common options                                                                               │
@@ -2631,7 +2632,6 @@ Logo test
     $ app serve
       [ Run ]  [ Copy ]  [ Cancel ]
       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2653,16 +2653,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -2674,9 +2675,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2696,9 +2695,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________________________  number                                      │
-│   migrate      ││   --host     ________________________________________  default: localhost                          │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                                                                   │
+│   migrate      │├────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________________________  number                                      │
+│                ││   --host     ________________________________________  default: localhost                          │
 │                ││   --verbose  [ ]                                                                                   │
 │                ││                                                                                                    │
 │                ││ Common options                                                                                     │
@@ -2709,7 +2710,6 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2731,16 +2731,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -2752,9 +2753,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2774,9 +2773,11 @@ Logo test
 
      v1
 
-   ╭─ Commands ─────╮╭─ serve · Start the server ───────────────────────────────────────────────────────────────────╮
-   │ ▸ serve        ││   --port *   ________________________________________  number                                │
-   │   migrate      ││   --host     ________________________________________  default: localhost                    │
+   ╭─ Commands ─────╮╭─ serve ──────────────────────────────────────────────────────────────────────────────────────╮
+   │ ▸ serve        ││ Start the server                                                                             │
+   │   migrate      │├──────────────────────────────────────────────────────────────────────────────────────────────┤
+   │                ││   --port *   ________________________________________  number                                │
+   │                ││   --host     ________________________________________  default: localhost                    │
    │                ││   --verbose  [ ]                                                                             │
    │                ││                                                                                              │
    │                ││ Common options                                                                               │
@@ -2787,7 +2788,6 @@ Logo test
     $ app serve
       [ Run ]  [ Copy ]  [ Cancel ]
       ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2816,16 +2816,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -2837,9 +2838,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2860,9 +2859,11 @@ Logo test
                                \\_/\\_/  |_|_| |_|    v1
 
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -2873,7 +2874,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2894,7 +2894,6 @@ Logo test                                             __        ___
   v1
 --- 80x24
 
-
 Logo test                                             __        ___
                                                       \\ \\      / (_)_ __
   Checks that a logo of this shape fits                \\ \\ /\\ / /| | '_ \\
@@ -2902,9 +2901,11 @@ Logo test                                             __        ___
                                                          \\_/\\_/  |_|_| |_|    v1
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -2916,9 +2917,7 @@ Logo test                                             __        ___
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -2935,9 +2934,11 @@ Logo test                                             __        ___
              v1                                                                      \\_/\\_/  |_|_| |_|    v1
 
 
-           ╭─ Commands ─────╮╭─ serve · Start the server ──────────────────────────────────────────────────╮
-           │ ▸ serve        ││   --port *   ________________________________________  number               │
-           │   migrate      ││   --host     ________________________________________  default: localhost   │
+           ╭─ Commands ─────╮╭─ serve ─────────────────────────────────────────────────────────────────────╮
+           │ ▸ serve        ││ Start the server                                                            │
+           │   migrate      │├─────────────────────────────────────────────────────────────────────────────┤
+           │                ││   --port *   ________________________________________  number               │
+           │                ││   --host     ________________________________________  default: localhost   │
            │                ││   --verbose  [ ]                                                            │
            │                ││                                                                             │
            │                ││ Common options                                                              │
@@ -2948,7 +2949,6 @@ Logo test                                             __        ___
             $ app serve
               [ Run ]  [ Copy ]  [ Cancel ]
               ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -2980,16 +2980,17 @@ Logo test
 --- 80x24
 
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -3001,9 +3002,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -3023,9 +3022,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -3036,7 +3037,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -3059,7 +3059,6 @@ Logo test
 ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
 --- 80x24
 
-
 Logo test
 
   Checks that a logo of this shape fits wherever it is shown
@@ -3068,9 +3067,11 @@ Logo test
 
 ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -3081,9 +3082,7 @@ Logo test
  $ app serve
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 --- 120x40
-
 
 
 
@@ -3101,9 +3100,11 @@ Logo test
 
                     ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -3114,7 +3115,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -3137,7 +3137,6 @@ Logo test
 
   v1
 --- 80x24
-
                                        ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
 Logo test
 
@@ -3146,9 +3145,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────╮
-│ ▸ serve        ││   --port *   _________________________  number             │
-│   migrate      ││   --host     _________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                           │
+│   migrate      │├────────────────────────────────────────────────────────────┤
+│                ││   --port *   _________________________  number             │
+│                ││   --host     _________________________  default: localhost │
 │                ││   --verbose  [ ]                                           │
 │                ││                                                            │
 │                ││ Common options                                             │
@@ -3160,9 +3161,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -3179,9 +3178,11 @@ Logo test
 
           v1
 
-        ╭─ Commands ─────╮╭─ serve · Start the server ─────────────────────────────────────────────────────────╮
-        │ ▸ serve        ││   --port *   ________________________________________  number                      │
-        │   migrate      ││   --host     ________________________________________  default: localhost          │
+        ╭─ Commands ─────╮╭─ serve ────────────────────────────────────────────────────────────────────────────╮
+        │ ▸ serve        ││ Start the server                                                                   │
+        │   migrate      │├────────────────────────────────────────────────────────────────────────────────────┤
+        │                ││   --port *   ________________________________________  number                      │
+        │                ││   --host     ________________________________________  default: localhost          │
         │                ││   --verbose  [ ]                                                                   │
         │                ││                                                                                    │
         │                ││ Common options                                                                     │
@@ -3192,7 +3193,6 @@ Logo test
          $ app serve
            [ Run ]  [ Copy ]  [ Cancel ]
            ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 
@@ -3216,7 +3216,6 @@ Logo test
 
   v1
 --- 80x24
-
 ━━━━━  t a l e n t e d  ·  a r g s  ━━━━━
 
 Logo test
@@ -3225,9 +3224,11 @@ Logo test
 
   v1
 
-╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-│ ▸ serve        ││   --port *   ________________________  number             │
-│   migrate      ││   --host     ________________________  default: localhost │
+╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+│ ▸ serve        ││ Start the server                                          │
+│   migrate      │├───────────────────────────────────────────────────────────┤
+│                ││   --port *   ________________________  number             │
+│                ││   --host     ________________________  default: localhost │
 │                ││   --verbose  [ ]                                          │
 │                ││                                                           │
 │                ││ Common options                                            │
@@ -3239,9 +3240,7 @@ Logo test
    [ Run ]  [ Copy ]  [ Cancel ]
    ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
 
-
 --- 120x40
-
 
 
 
@@ -3258,9 +3257,11 @@ Logo test
 
                       v1
 
-                    ╭─ Commands ─────╮╭─ serve · Start the server ────────────────────────────────╮
-                    │ ▸ serve        ││   --port *   ________________________  number             │
-                    │   migrate      ││   --host     ________________________  default: localhost │
+                    ╭─ Commands ─────╮╭─ serve ───────────────────────────────────────────────────╮
+                    │ ▸ serve        ││ Start the server                                          │
+                    │   migrate      │├───────────────────────────────────────────────────────────┤
+                    │                ││   --port *   ________________________  number             │
+                    │                ││   --host     ________________________  default: localhost │
                     │                ││   --verbose  [ ]                                          │
                     │                ││                                                           │
                     │                ││ Common options                                            │
@@ -3271,7 +3272,6 @@ Logo test
                      $ app serve
                        [ Run ]  [ Copy ]  [ Cancel ]
                        ↑↓ select · Enter open · Tab switch · Ctrl-R run · Ctrl-Y copy · Esc cancel
-
 
 
 

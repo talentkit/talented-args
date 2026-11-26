@@ -143,20 +143,23 @@ describe('interactive mode state', () => {
 
     it('explains whatever has the focus, with the first paragraph on one line', () => {
       const { model, press } = open([], {}, define);
-      expect(model.help).toBe('Builds the app, then ships it.');
+      expect(model.entry.summary).toBe('Deploy the app');
+      expect(model.entry.details).toBe('Builds the app, then ships it.');
+      // Command summary and details live in the panel header, so the bottom help stays clear while browsing commands.
+      expect(model.help).toBe('');
       press('ENTER');
       expect(model.help).toBe('Where it goes.');
       press('TAB');
       expect(model.help).toBe('Run the command line shown below');
       press('TAB', 'DOWN');
       expect(model.entry.label).toBe('status');
+      expect(model.entry.details).toBe('Show what runs');
       expect(model.help).toBe('');
     });
 
     it('knows all it can say for the selected command, so the screen can make room', () => {
       const { model } = open([], {}, define);
       expect(model.possibleHelp).toEqual([
-        'Builds the app, then ships it.',
         'Where it goes.',
         'Run the command line shown below',
         'Copy the command line, then leave without running it',

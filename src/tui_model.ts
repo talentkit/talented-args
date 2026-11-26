@@ -17,8 +17,8 @@ export interface ITuiEntry {
   readonly label: string;
   readonly summary: string;
 
-  /** Command details beyond its summary. Empty when the summary already covers them. */
-  readonly help: string;
+  /** Command description shown in the options panel header, using `details` with a fallback to `summary`. */
+  readonly details: string;
 }
 
 /** Editable argument or flag in the options panel. */
@@ -240,22 +240,18 @@ export class TuiModel {
     seed: IBinding,
     private readonly options: ITuiModelOptions
   ) {
-    const entries: ITuiEntry[] = schema.commands.map(command => {
-      // Avoid repeating details when their first paragraph is already shown as the command summary.
-      const help = firstParagraph(command.details);
-      return {
-        command,
-        label: command.token,
-        summary: command.summary,
-        help: help === firstParagraph(command.summary) ? '' : help,
-      };
-    });
+    const entries: ITuiEntry[] = schema.commands.map(command => ({
+      command,
+      label: command.token,
+      summary: command.summary,
+      details: firstParagraph(command.details) || firstParagraph(command.summary),
+    }));
     if (schema.rootRunnable) {
       entries.unshift({
         command: null,
         label: ROOT_LABEL,
         summary: schema.commands.length ? 'Run without a command' : '',
-        help: '',
+        details: '',
       });
     }
     this.entries = entries;
@@ -408,11 +404,11 @@ export class TuiModel {
     return this.errors.get(field.input) ?? null;
   }
 
-  /** Explanation for the focused command, field, or button. Empty when no extra explanation is needed. */
+  /** Explanation for the focused field or button. Empty while browsing commands. */
   get help(): string {
     switch (this.region) {
       case 'commands':
-        return this.entry.help;
+        return '';
       case 'fields':
         return this.focusedField?.help ?? '';
       case 'buttons':
@@ -427,11 +423,7 @@ export class TuiModel {
 
   /** Help texts to measure when reserving space for an entry. */
   possibleHelpFor(entry: ITuiEntry): string[] {
-    return [
-      entry.help,
-      ...this.fieldsFor(entry).map(field => field.help),
-      ...Object.values(BUTTON_HELP),
-    ];
+    return [...this.fieldsFor(entry).map(field => field.help), ...Object.values(BUTTON_HELP)];
   }
 
   // *******************************************************************************************************************
