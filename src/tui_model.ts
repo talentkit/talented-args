@@ -1,5 +1,11 @@
 import { ICompiledCommand, ICompiledSchema, activeScopeOf, inputPolicy } from './compile';
-import { IInputSpec, inputDisplayName } from './descriptors';
+import {
+  IInputSpec,
+  INormalizedChoice,
+  findChoice,
+  groupChoices,
+  inputDisplayName,
+} from './descriptors';
 import { formatDefault } from './display';
 import { UsageError } from './errors';
 import { IBinding, IInputIssue, IRawValue, bindTarget, convertRaw, resolveBinding } from './parse';
@@ -25,7 +31,7 @@ export interface ITuiEntry {
 export interface ITuiField {
   readonly input: IInputSpec;
   readonly name: string;
-  readonly kind: 'flag' | 'text';
+  readonly kind: 'flag' | 'text' | 'choice';
 
   /** Whether the field belongs to the selected command or to common options. */
   readonly group: 'command' | 'common';
@@ -40,6 +46,18 @@ export interface ITuiField {
 
   /** Option description shown when the field is focused. */
   readonly help: string;
+}
+
+/** Read-only state of an open choice picker. */
+export interface ITuiPicker {
+  readonly field: ITuiField;
+
+  /** Allowed choices ordered by group. */
+  readonly choices: readonly INormalizedChoice[];
+  readonly filter: string;
+  readonly filtered: readonly INormalizedChoice[];
+  readonly highlighted: number;
+  readonly selected: readonly string[];
 }
 
 export const TUI_REGIONS = ['commands', 'fields', 'buttons'] as const;
@@ -91,13 +109,25 @@ export interface ITuiMessage {
 /** Draft storage scope: one command or common values shared by all commands. */
 type IDraftScope = ICompiledCommand | 'common';
 
-type IDraftValue = string | boolean;
+type IDraftValue = string | boolean | readonly string[];
 
 /** Value serialization: raw tokens, shell-quoted text, or shell-quoted text with sensitive values masked. */
 type IValueStyle = 'raw' | 'shell' | 'display';
 
 const ROOT_LABEL = '(no command)';
 const PAGE_SIZE = 5;
+const PICKER_PAGE_SIZE = 10;
+
+interface IActivePicker {
+  readonly field: ITuiField;
+  readonly choices: readonly INormalizedChoice[];
+  readonly previousDraft: readonly string[];
+  readonly previousError: string | undefined;
+  filter: string;
+  filtered: readonly INormalizedChoice[];
+  highlighted: number;
+  selected: string[];
+}
 
 // *********************************************************************************************************************
 
@@ -194,13 +224,17 @@ function scalarText(value: string): string {
   return isWrappedInQuotes(value) ? `'${value}'` : value;
 }
 
-/** Build a field draft from raw parser values: a boolean, scalar text, or quoted list text. */
+/** Build a field draft from raw parser values: a boolean, choice list, scalar text, or quoted list text. */
 function draftOf(input: IInputSpec, raws: readonly IRawValue[]): IDraftValue | undefined {
   const last = raws[raws.length - 1];
   if (last === undefined || typeof last === 'boolean') {
     return last;
   }
   const texts = raws.filter((raw): raw is string => typeof raw === 'string');
+  if (input.choices !== null) {
+    // Preserve raw tokens and duplicates until the user edits through the picker.
+    return input.multiple ? texts : [last];
+  }
   return input.multiple ? texts.map(listQuote).join(' ') : scalarText(last);
 }
 
@@ -234,6 +268,7 @@ export class TuiModel {
   private drafts = new Map<IDraftScope, Map<IInputSpec, IDraftValue>>();
   private errors = new Map<IInputSpec, string>();
   private fieldsByEntry = new Map<ITuiEntry, readonly ITuiField[]>();
+  private activePicker: IActivePicker | null = null;
 
   constructor(
     private readonly schema: ICompiledSchema,
@@ -321,10 +356,12 @@ export class TuiModel {
         if (input.kind === 'value') {
           if (input.label !== null) {
             hints.push(input.label);
+          } else if (input.choices !== null) {
+            hints.push(input.choices.length === 1 ? '1 choice' : `${input.choices.length} choices`);
           } else if (input.valueType === 'number') {
             hints.push(input.multiple ? 'numbers' : 'number');
           }
-          if (input.multiple) {
+          if (input.multiple && input.choices === null) {
             hints.push('separate with spaces');
           }
         }
@@ -334,7 +371,7 @@ export class TuiModel {
         return {
           input,
           name: inputDisplayName(input),
-          kind: input.kind === 'flag' ? 'flag' : 'text',
+          kind: input.kind === 'flag' ? 'flag' : input.choices !== null ? 'choice' : 'text',
           group,
           required: policy.required,
           negation: negatedName !== undefined ? `--${negatedName}` : null,
@@ -351,6 +388,11 @@ export class TuiModel {
 
   get focusedField(): ITuiField | null {
     return this.region === 'fields' ? this.fields[this.fieldIndex] ?? null : null;
+  }
+
+  /** Currently open choice picker, or `null` when browsing commands, fields, or buttons. */
+  get picker(): ITuiPicker | null {
+    return this.activePicker;
   }
 
   /** Available navigation regions in Tab order. */
@@ -398,6 +440,12 @@ export class TuiModel {
   flag(field: ITuiField): boolean | null {
     const draft = this.draft(field);
     return typeof draft === 'boolean' ? draft : null;
+  }
+
+  /** Selected raw values for a choice field, in selection order. */
+  selectedChoices(field: ITuiField): readonly string[] {
+    const draft = this.draft(field);
+    return Array.isArray(draft) ? draft : [];
   }
 
   error(field: ITuiField): string | null {
@@ -455,8 +503,187 @@ export class TuiModel {
     this.message = null;
   }
 
-  /** Decode a text field to raw strings. Returns `null` for an unclosed list quote. */
+  /** Update a choice field's draft and clear its validation error. An empty list removes the draft. */
+  private setChoices(field: ITuiField, values: readonly string[]): void {
+    const drafts = this.draftsOf(this.entry, field.input);
+    if (!values.length) {
+      drafts.delete(field.input);
+    } else {
+      drafts.set(field.input, [...values]);
+    }
+    this.errors.delete(field.input);
+    this.message = null;
+  }
+
+  private openPicker(field: ITuiField): void {
+    const { choices, multiple } = field.input;
+    if (field.kind !== 'choice' || !choices) {
+      return;
+    }
+    // Order choices by group so vertical navigation moves monotonically through displayed rows.
+    const ordered = groupChoices(choices).flatMap(group => group.choices);
+    const previousDraft = [...this.selectedChoices(field)];
+    const previousError = this.errors.get(field.input);
+    const selected: string[] = [];
+    // Do not pre-mark or jump to the current value of a sensitive choice field, so reopening hides it.
+    if (!field.input.sensitive) {
+      for (const raw of previousDraft) {
+        const outcome = convertRaw(field.input, raw);
+        const matched = outcome.ok ? findChoice(ordered, outcome.value) : undefined;
+        if (matched && !selected.includes(matched.raw)) {
+          selected.push(matched.raw);
+        }
+      }
+    }
+    const highlighted =
+      multiple || field.input.sensitive
+        ? 0
+        : Math.max(
+            0,
+            ordered.findIndex(choice => choice.raw === selected[0])
+          );
+
+    this.activePicker = {
+      field,
+      choices: ordered,
+      previousDraft,
+      previousError,
+      filter: '',
+      filtered: ordered,
+      highlighted,
+      selected,
+    };
+    this.message = null;
+  }
+
+  private updatePickerFilter(picker: IActivePicker, nextFilter: string): void {
+    const previous = picker.filtered[picker.highlighted] ?? null;
+    const terms = nextFilter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    picker.filter = nextFilter;
+    picker.filtered = terms.length
+      ? picker.choices.filter(choice => {
+          const haystack = `${choice.raw} ${choice.group ?? ''} ${
+            choice.description
+          }`.toLowerCase();
+          return terms.every(term => haystack.includes(term));
+        })
+      : picker.choices;
+    const kept = previous ? picker.filtered.indexOf(previous) : -1;
+    picker.highlighted = kept >= 0 ? kept : 0;
+  }
+
+  private movePicker(picker: IActivePicker, target: number): ITuiReaction {
+    if (!picker.filtered.length) {
+      return 'none';
+    }
+    const clamped = Math.max(0, Math.min(picker.filtered.length - 1, target));
+    if (clamped === picker.highlighted) {
+      return 'none';
+    }
+    picker.highlighted = clamped;
+    return 'redraw';
+  }
+
+  private handlePickerKey(picker: IActivePicker, key: string, isCharacter: boolean): ITuiReaction {
+    const multiple = picker.field.input.multiple;
+    switch (key) {
+      case 'CTRL_C':
+        return { kind: 'cancel' };
+      case 'ESCAPE':
+        if (picker.filter !== '') {
+          this.updatePickerFilter(picker, '');
+          return 'redraw';
+        }
+        this.setChoices(picker.field, picker.previousDraft);
+        if (picker.previousError !== undefined) {
+          this.errors.set(picker.field.input, picker.previousError);
+        }
+        this.activePicker = null;
+        return 'redraw';
+      case 'ENTER':
+      case 'KP_ENTER': {
+        if (multiple) {
+          this.setChoices(picker.field, picker.selected);
+          this.activePicker = null;
+          return 'redraw';
+        }
+        const picked = picker.filtered[picker.highlighted];
+        if (!picked) {
+          return 'none';
+        }
+        this.setChoices(picker.field, [picked.raw]);
+        this.activePicker = null;
+        return 'redraw';
+      }
+      case 'UP':
+        return this.movePicker(picker, picker.highlighted - 1);
+      case 'DOWN':
+        return this.movePicker(picker, picker.highlighted + 1);
+      case 'PAGE_UP':
+        return this.movePicker(picker, picker.highlighted - PICKER_PAGE_SIZE);
+      case 'PAGE_DOWN':
+        return this.movePicker(picker, picker.highlighted + PICKER_PAGE_SIZE);
+      case 'HOME':
+        return this.movePicker(picker, 0);
+      case 'END':
+        return this.movePicker(picker, picker.filtered.length - 1);
+      case ' ':
+        if (multiple) {
+          const choice = picker.filtered[picker.highlighted];
+          if (!choice) {
+            return 'none';
+          }
+          const existing = picker.selected.indexOf(choice.raw);
+          if (existing >= 0) {
+            picker.selected.splice(existing, 1);
+          } else {
+            picker.selected.push(choice.raw);
+          }
+          this.setChoices(picker.field, picker.selected);
+          return 'redraw';
+        }
+        if (picker.filter !== '') {
+          this.updatePickerFilter(picker, picker.filter + ' ');
+          return 'redraw';
+        }
+        return 'none';
+      case 'CTRL_A': {
+        if (!multiple || !picker.filtered.length) {
+          return 'none';
+        }
+        const selected = new Set(picker.selected);
+        const visible = new Set(picker.filtered.map(choice => choice.raw));
+        picker.selected = picker.filtered.every(choice => selected.has(choice.raw))
+          ? picker.selected.filter(raw => !visible.has(raw))
+          : [...new Set([...picker.selected, ...visible])];
+        this.setChoices(picker.field, picker.selected);
+        return 'redraw';
+      }
+      case 'CTRL_U':
+      case 'BACKSPACE':
+        if (picker.filter === '') {
+          return 'none';
+        }
+        this.updatePickerFilter(
+          picker,
+          key === 'CTRL_U' ? '' : [...picker.filter].slice(0, -1).join('')
+        );
+        return 'redraw';
+    }
+
+    // eslint-disable-next-line no-control-regex
+    if (isCharacter && key !== '' && !/[\x00-\x1f\x7f]/.test(key)) {
+      this.updatePickerFilter(picker, picker.filter + key);
+      return 'redraw';
+    }
+    return 'none';
+  }
+
+  /** Decode a text or choice field to raw strings. Returns `null` for an unclosed list quote. */
   private rawValues(field: ITuiField): string[] | null {
+    if (field.kind === 'choice') {
+      return [...this.selectedChoices(field)];
+    }
     const text = this.text(field);
     if (text === '') {
       return [];
@@ -465,11 +692,11 @@ export class TuiModel {
   }
 
   /**
-   * Validate a text field with its converter when focus leaves it.
+   * Validate a text or choice field with its converter when focus leaves it.
    * Skip empty fields until submission, when required inputs are checked.
    */
   private validateField(field: ITuiField | null): void {
-    if (!field || field.kind !== 'text') {
+    if (!field || field.kind === 'flag') {
       return;
     }
     const raws = this.rawValues(field);
@@ -732,6 +959,10 @@ export class TuiModel {
   }
 
   private dispatchKey(key: string, isCharacter: boolean): ITuiReaction {
+    if (this.activePicker) {
+      return this.handlePickerKey(this.activePicker, key, isCharacter);
+    }
+
     switch (key) {
       case 'ESCAPE':
         return this.escapeLeaves ? { kind: 'cancel' } : this.enterRegion('commands');
@@ -790,8 +1021,13 @@ export class TuiModel {
           case 'UP':
             return this.moveField(-1);
           case 'DOWN':
+            return this.moveField(1);
           case 'ENTER':
           case 'KP_ENTER':
+            if (field?.kind === 'choice') {
+              this.openPicker(field);
+              return 'redraw';
+            }
             return this.moveField(1);
           case 'PAGE_UP':
           case 'PAGE_DOWN': {
@@ -814,10 +1050,18 @@ export class TuiModel {
               this.toggle(field);
               return 'redraw';
             }
+            if (field?.kind === 'choice') {
+              this.openPicker(field);
+              return 'redraw';
+            }
             return 'none';
           case 'CTRL_U':
             if (field?.kind === 'text' && this.text(field) !== '') {
               this.setText(field, '');
+              return 'redraw';
+            }
+            if (field?.kind === 'choice' && this.selectedChoices(field).length > 0) {
+              this.setChoices(field, []);
               return 'redraw';
             }
             return 'none';

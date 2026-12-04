@@ -520,3 +520,80 @@ describe('formatSection', () => {
     expect(() => format(() => 'text' as never)).toThrow(/formatSection must return an array/);
   });
 });
+
+describe('help with choices', () => {
+  it('shows short plain choices inline in the option notes', () => {
+    const simple = compile({}, ta => ({
+      format: ta
+        .arg(['-f', '--format'], 'Output format')
+        .choices(['json', 'yaml', 'text'])
+        .default('json'),
+    }));
+    const help = renderHelp(
+      context(100, { schema: simple.schema, appInfo: { ...APP_INFO, logo: [] } }),
+      null
+    );
+    expect(help).toContain('Output format (choices: json | yaml | text, default: json)');
+  });
+
+  it('shows choices with descriptions on separate lines when the list is small', () => {
+    const described = compile({}, ta => ({
+      format: ta.arg('--format', 'Output format').choices([
+        { value: 'json', description: 'Machine-readable JSON' },
+        { value: 'yaml', description: 'YAML document' },
+      ]),
+    }));
+    const help = renderHelp(
+      context(80, { schema: described.schema, appInfo: { ...APP_INFO, logo: [] } }),
+      null
+    );
+    expect(help).toContain('Choices:');
+    expect(help).toContain('json - Machine-readable JSON');
+    expect(help).toContain('yaml - YAML document');
+  });
+
+  it('shows grouped long lists compactly by group and fits every width', () => {
+    const categories = Array.from({ length: 15 }, (_, index) => `Cat${index + 1}`);
+    const choices = [
+      ...categories.map(category => ({
+        value: category,
+        group: 'Categories',
+        description: `All ${category} seeds`,
+      })),
+      ...categories.flatMap(category =>
+        Array.from({ length: 6 }, (_, item) => ({
+          value: `${category.toUpperCase()}_ITEM_${item + 1}`,
+          group: category,
+          description: `Seed ${item + 1} in ${category}`,
+        }))
+      ),
+    ];
+    const seeder = compile({}, ta => ({
+      seed: ta.command('seed', 'Seed specific well-known ID-s or a category', {
+        idsOrCategories: ta
+          .arg('--idsOrCategories', 'List of ID-s or categories to seed.')
+          .choices(choices)
+          .multiple({ greedy: true })
+          .positional(),
+      }),
+    }));
+    const cmd = seeder.schema.commandsByToken.get('seed') ?? null;
+    const text = createTextTools();
+
+    for (const width of [50, 80, 120]) {
+      const help = renderHelp(
+        context(width, { schema: seeder.schema, appInfo: { ...APP_INFO, logo: [] } }),
+        cmd
+      );
+      expect(help).toContain('Choices:');
+      expect(help).toContain('Categories:');
+      expect(help).toContain('Cat1:');
+      expect(help).toContain('CAT1_ITEM_1');
+      expect(help).toContain('CAT15_ITEM_6');
+      // Compact mode omits per-item descriptions so 105 choices stay readable in --help.
+      expect(help).not.toContain('Seed 1 in Cat1');
+      const tooWide = help.split('\n').filter(line => text.width(line) > width);
+      expect({ width, tooWide }).toEqual({ width, tooWide: [] });
+    }
+  });
+});

@@ -1,8 +1,10 @@
+import { INormalizedChoice } from './descriptors';
 import {
   FALLBACK_WIDTH,
   IBannerLayout,
   IContentLine,
   IContentPart,
+  formatChoiceToken,
   layoutBanner,
   layoutGroup,
   preferredBannerWidth,
@@ -119,6 +121,8 @@ export interface IGlyphs {
 
   readonly mask: string;
   readonly separator: string;
+  readonly picker: string;
+  readonly radio: { readonly on: string; readonly off: string };
   readonly keys: { readonly vertical: string; readonly horizontal: string };
 }
 
@@ -137,6 +141,8 @@ export const UNICODE_GLYPHS: IGlyphs = {
   ellipsis: '…',
   mask: '•',
   separator: '·',
+  picker: '▾',
+  radio: { on: '●', off: '○' },
   keys: { vertical: '↑↓', horizontal: '←→' },
 };
 
@@ -156,6 +162,8 @@ export const ASCII_GLYPHS: IGlyphs = {
   ellipsis: '...',
   mask: '*',
   separator: '|',
+  picker: 'v',
+  radio: { on: '*', off: ' ' },
   keys: { vertical: 'Up/Down', horizontal: 'Left/Right' },
 };
 
@@ -164,6 +172,7 @@ export const ASCII_GLYPHS: IGlyphs = {
 export type IFocusTarget =
   | { readonly kind: 'command'; readonly index: number }
   | { readonly kind: 'field'; readonly index: number }
+  | { readonly kind: 'picker'; readonly index: number }
   | { readonly kind: 'button'; readonly button: ITuiButton };
 
 interface IRect {
@@ -220,6 +229,7 @@ export interface ITuiView {
 export interface IScrollState {
   commands: number;
   fields: number;
+  picker: number;
 }
 
 export interface ILayoutContext {
@@ -266,12 +276,17 @@ export function sameTarget(a: IFocusTarget | null, b: IFocusTarget | null): bool
       return b.kind === 'command' && a.index === b.index;
     case 'field':
       return b.kind === 'field' && a.index === b.index;
+    case 'picker':
+      return b.kind === 'picker' && a.index === b.index;
     case 'button':
       return b.kind === 'button' && a.button === b.button;
   }
 }
 
 function focusOf(model: TuiModel): IFocusTarget {
+  if (model.picker) {
+    return { kind: 'picker', index: model.picker.highlighted };
+  }
   switch (model.region) {
     case 'commands':
       return { kind: 'command', index: model.selected };
@@ -280,6 +295,18 @@ function focusOf(model: TuiModel): IFocusTarget {
     case 'buttons':
       return { kind: 'button', button: model.button };
   }
+}
+
+/** Compute the maximum measured value without spreading unbounded arrays into `Math.max()`. */
+function maxOf<T>(items: readonly T[], measure: (item: T) => number): number {
+  let max = 0;
+  for (const item of items) {
+    const value = measure(item);
+    if (value > max) {
+      max = value;
+    }
+  }
+  return max;
 }
 
 /** Adjust the scroll offset only as far as needed to make the requested row visible. */
@@ -299,6 +326,70 @@ function checkbox(field: ITuiField, value: boolean | null): string {
     return value ? '[x]' : '[ ]';
   }
   return value === null ? '[ ]    ' : value ? '[x] yes' : '[-] no ';
+}
+
+/** Format a choice field's summary to fit in the value column, followed by the picker glyph. */
+function choiceSummary(
+  sensitive: boolean,
+  selected: readonly string[],
+  width: number,
+  glyphs: IGlyphs,
+  text: ITextTools
+): string {
+  const summarize = (textWidth: number): string => {
+    if (!selected.length) {
+      return text.truncate('(choose)', textWidth);
+    }
+    if (sensitive) {
+      return text.truncate(
+        selected.length === 1 ? glyphs.mask.repeat(6) : `${selected.length} selected`,
+        textWidth
+      );
+    }
+    const items = selected.map(formatChoiceToken);
+    const joined = items.join(', ');
+    if (items.length === 1 || text.width(joined) <= textWidth) {
+      return text.truncate(joined, textWidth);
+    }
+    let shown = '';
+    let count = 0;
+    for (const item of items) {
+      const next = shown ? `${shown}, ${item}` : item;
+      const remaining = items.length - count - 1;
+      if (text.width(`${next} (+${remaining})`) > textWidth) {
+        break;
+      }
+      shown = next;
+      count++;
+    }
+    return count > 0
+      ? `${shown} (+${items.length - count})`
+      : text.truncate(`${items.length} selected`, textWidth);
+  };
+
+  const suffix = ` ${glyphs.picker}`;
+  const suffixWidth = text.width(suffix);
+  return width > suffixWidth ? summarize(width - suffixWidth) + suffix : summarize(width);
+}
+
+/** Keep the rightmost portion of a string when a filter query overflows its input width. */
+function fitTail(content: string, width: number, ellipsis: string, text: ITextTools): string {
+  if (text.width(content) <= width) {
+    return content;
+  }
+  const ellipsisWidth = text.width(ellipsis);
+  if (width <= ellipsisWidth) {
+    return text.truncate(content, width);
+  }
+  let suffix = '';
+  for (const char of [...content].reverse()) {
+    const next = char + suffix;
+    if (text.width(next) + ellipsisWidth > width) {
+      break;
+    }
+    suffix = next;
+  }
+  return ellipsis + suffix;
 }
 
 class Canvas {
@@ -347,6 +438,39 @@ class Canvas {
 
   fit(content: string, width: number): string {
     return padEnd(this.context.text.truncate(content, width), width, this.context.text);
+  }
+
+  /** Draw a horizontal divider spanning a framed panel at row `y`. */
+  divider(rect: IRect, y: number, active: boolean): void {
+    const { glyphs, theme } = this.context;
+    this.text(
+      rect.x,
+      y,
+      rect.width,
+      glyphs.teeLeft + glyphs.horizontal.repeat(Math.max(0, rect.width - 2)) + glyphs.teeRight,
+      active ? theme.frameActive : theme.frame
+    );
+  }
+
+  /** Wrap `content` to `width`, clamping to `maxLines` with an ellipsis on the last line. */
+  wrappedText(
+    x: number,
+    y: number,
+    width: number,
+    maxLines: number,
+    content: string,
+    attr: ITextAttr
+  ): void {
+    const { text } = this.context;
+    const lines = text.wrap(content, width);
+    if (lines.length > maxLines) {
+      lines.splice(
+        maxLines - 1,
+        Infinity,
+        text.truncate(lines.slice(maxLines - 1).join(' '), width)
+      );
+    }
+    lines.forEach((line, index) => this.text(x, y + index, width, line, attr));
   }
 
   frame(rect: IRect, title: string, active: boolean, more: { up: boolean; down: boolean }): void {
@@ -505,10 +629,22 @@ function preferredWidth(model: TuiModel, appInfo: IAppInfo, text: ITextTools): n
         MAX_HINT_WIDTH,
         Math.max(0, ...fields.map(field => text.width(field.hint)))
       );
-      const valueWidth = fields.some(field => field.kind === 'text')
+      const valueWidth = fields.some(field => field.kind === 'text' || field.kind === 'choice')
         ? COMFORTABLE_INPUT_WIDTH
         : Math.max(0, ...fields.map(field => text.width(checkbox(field, null))));
-      return fields.length ? nameWidth + valueWidth + hintWidth + 10 : 36;
+      const choiceWidth = Math.max(
+        0,
+        ...fields.map(field => {
+          const choices = field.input.choices;
+          if (!choices?.length) {
+            return 0;
+          }
+          const widestVal = maxOf(choices, choice => text.width(formatChoiceToken(choice.raw)));
+          const widestDesc = maxOf(choices, choice => text.width(choice.description));
+          return widestDesc ? Math.min(96, widestVal + widestDesc + 14) : widestVal + 14;
+        })
+      );
+      return Math.max(fields.length ? nameWidth + valueWidth + hintWidth + 10 : 36, choiceWidth);
     })
   );
   const commandsWidth =
@@ -551,16 +687,13 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
   const withHelp = helpHeight > 0;
   const visible = withHelp ? innerHeight - helpHeight - 1 : innerHeight;
   if (withHelp) {
-    const lines = text.wrap(model.help, helpWidth);
-    if (lines.length > helpHeight) {
-      lines.splice(
-        helpHeight - 1,
-        Infinity,
-        text.truncate(lines.slice(helpHeight - 1).join(' '), helpWidth)
-      );
-    }
-    lines.forEach((line, index) =>
-      canvas.text(nameX, rect.y + 1 + visible + 1 + index, helpWidth, line, theme.text)
+    canvas.wrappedText(
+      nameX,
+      rect.y + 1 + visible + 1,
+      helpWidth,
+      helpHeight,
+      model.help,
+      theme.text
     );
   }
 
@@ -623,14 +756,7 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
       return;
     }
     if (row.kind === 'divider') {
-      const frameAttr = active ? theme.frameActive : theme.frame;
-      canvas.text(
-        rect.x,
-        y,
-        rect.width,
-        glyphs.teeLeft + glyphs.horizontal.repeat(innerWidth) + glyphs.teeRight,
-        frameAttr
-      );
+      canvas.divider(rect, y, active);
       return;
     }
     if (row.kind === 'empty') {
@@ -677,18 +803,38 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
         // Replace the focus marker with a colored problem marker, leaving the option name in default colors.
         canvas.text(nameX, y, 1, glyphs.problem, theme.error);
       }
-      canvas.add({
-        kind: 'input',
-        target,
-        field,
-        x: valueX,
-        y,
-        width: inputWidth,
-        height: 1,
-        value: model.text(field),
-        masked: field.input.sensitive,
-        attr: isFocused ? theme.inputFocused : theme.input,
-      });
+      if (field.kind === 'choice') {
+        const selected = model.selectedChoices(field);
+        const display = canvas.fit(
+          choiceSummary(field.input.sensitive, selected, inputWidth, glyphs, text),
+          inputWidth
+        );
+        canvas.add({
+          kind: 'button',
+          target,
+          x: valueX,
+          y,
+          width: inputWidth,
+          height: 1,
+          content: display,
+          focusedContent: display,
+          attr: selected.length ? theme.text : theme.muted,
+          focusedAttr: theme.focused,
+        });
+      } else {
+        canvas.add({
+          kind: 'input',
+          target,
+          field,
+          x: valueX,
+          y,
+          width: inputWidth,
+          height: 1,
+          value: model.text(field),
+          masked: field.input.sensitive,
+          attr: isFocused ? theme.inputFocused : theme.input,
+        });
+      }
     }
 
     if (hintWidth >= MIN_HINT_WIDTH) {
@@ -715,30 +861,215 @@ function layoutFields(canvas: Canvas, model: TuiModel, context: ILayoutContext, 
   });
 }
 
+type IPickerRow =
+  | { readonly kind: 'group' | 'empty'; readonly text: string }
+  | { readonly kind: 'choice'; readonly choice: INormalizedChoice; readonly index: number };
+
+function pickerRows(choices: readonly INormalizedChoice[]): IPickerRow[] {
+  if (!choices.length) {
+    return [{ kind: 'empty', text: 'No matching choices' }];
+  }
+  const rows: IPickerRow[] = [];
+  let currentGroup: string | null = null;
+  choices.forEach((choice, index) => {
+    if (choice.group !== null && choice.group !== currentGroup) {
+      rows.push({ kind: 'group', text: choice.group });
+    }
+    currentGroup = choice.group;
+    rows.push({ kind: 'choice', choice, index });
+  });
+  return rows;
+}
+
+function layoutPicker(canvas: Canvas, model: TuiModel, context: ILayoutContext, rect: IRect) {
+  const picker = model.picker;
+  if (!picker) {
+    return;
+  }
+  const { theme, glyphs, text, scroll } = context;
+  const innerX = rect.x + 1;
+  const innerWidth = rect.width - 2;
+  const innerHeight = rect.height - 2;
+  if (innerWidth < 4 || innerHeight < 1) {
+    return;
+  }
+
+  const multiple = picker.field.input.multiple;
+  const rows = pickerRows(picker.filtered);
+  const selectedSet = new Set(picker.selected);
+  const hasAnyDesc = picker.choices.some(choice => choice.description !== '');
+  const showFilter = innerHeight >= 2;
+  const showTopDivider = innerHeight >= 5;
+  const detailLines = hasAnyDesc ? (innerHeight >= 10 ? 2 : innerHeight >= 7 ? 1 : 0) : 0;
+  const detailSectionHeight = detailLines > 0 ? detailLines + 1 : 0;
+  const listTopOffset = (showFilter ? 1 : 0) + (showTopDivider ? 1 : 0);
+  const visible = Math.max(1, innerHeight - listTopOffset - detailSectionHeight);
+
+  const highlightedRow = rows.findIndex(
+    row => row.kind === 'choice' && row.index === picker.highlighted
+  );
+  scroll.picker = scrollTo(scroll.picker, Math.max(0, highlightedRow), visible, rows.length);
+  if (picker.highlighted === 0 && highlightedRow >= 0 && highlightedRow < visible) {
+    scroll.picker = 0;
+  } else if (
+    visible > 1 &&
+    highlightedRow > 0 &&
+    rows[highlightedRow - 1]?.kind === 'group' &&
+    scroll.picker === highlightedRow
+  ) {
+    // Keep the group heading directly above the first item of a group visible when scrolled to it.
+    scroll.picker--;
+  }
+
+  const title = multiple
+    ? `${picker.field.name} (${picker.selected.length} selected)`
+    : picker.field.name;
+  canvas.frame(rect, title, true, {
+    up: scroll.picker > 0,
+    down: scroll.picker + visible < rows.length,
+  });
+
+  if (showFilter) {
+    const filterY = rect.y + 1;
+    const total = picker.choices.length;
+    const countText = picker.filter
+      ? `${picker.filtered.length} / ${total}`
+      : `${total} ${total === 1 ? 'choice' : 'choices'}`;
+    const countWidth = text.width(countText);
+    const showCount = innerWidth - 2 >= countWidth + 14;
+    const filterAreaWidth = innerWidth - 2 - (showCount ? countWidth + 2 : 0);
+    const prefix = 'Filter: ';
+    const prefixWidth = text.width(prefix);
+    canvas.text(innerX + 1, filterY, Math.min(prefixWidth, filterAreaWidth), prefix, theme.muted);
+    const queryWidth = filterAreaWidth - prefixWidth;
+    if (queryWidth > 0) {
+      canvas.text(
+        innerX + 1 + prefixWidth,
+        filterY,
+        queryWidth,
+        picker.filter
+          ? fitTail(picker.filter, queryWidth, glyphs.ellipsis, text)
+          : '(type to filter)',
+        picker.filter ? theme.text : theme.muted
+      );
+    }
+    if (showCount) {
+      canvas.text(
+        innerX + innerWidth - 1 - countWidth,
+        filterY,
+        countWidth,
+        countText,
+        theme.muted
+      );
+    }
+  }
+
+  if (showTopDivider) {
+    canvas.divider(rect, rect.y + 2, true);
+  }
+
+  // Size the value column from all choices so columns stay stable while scrolling and filtering.
+  const prefixWidth = 8; // ' ' + marker + ' ' + '[x]' + ' ' + trailing padding
+  const contentWidth = Math.max(1, innerWidth - prefixWidth);
+  const widestValue = maxOf(picker.choices, choice => text.width(formatChoiceToken(choice.raw)));
+  const valueColWidth = Math.min(widestValue, Math.max(10, Math.floor(contentWidth * 0.45)));
+  const descColWidth = contentWidth - valueColWidth - 2;
+  const showInlineDesc = hasAnyDesc && descColWidth >= 12;
+
+  const listY = rect.y + 1 + listTopOffset;
+  rows.slice(scroll.picker, scroll.picker + visible).forEach((row, offset) => {
+    const y = listY + offset;
+    if (row.kind !== 'choice') {
+      canvas.text(innerX + 1, y, innerWidth - 2, row.text, theme.muted);
+      return;
+    }
+
+    const selected = selectedSet.has(row.choice.raw);
+    const indicator = multiple
+      ? selected
+        ? '[x]'
+        : '[ ]'
+      : selected
+      ? `(${glyphs.radio.on})`
+      : `(${glyphs.radio.off})`;
+    const valueStr = formatChoiceToken(row.choice.raw);
+    let bodyText: string;
+    if (showInlineDesc) {
+      const valFit = padEnd(text.truncate(valueStr, valueColWidth), valueColWidth, text);
+      bodyText = row.choice.description
+        ? `${valFit}  ${text.truncate(row.choice.description, descColWidth)}`
+        : valFit;
+    } else {
+      bodyText = text.truncate(valueStr, contentWidth);
+    }
+
+    const line = (marked: boolean) =>
+      canvas.fit(` ${marked ? glyphs.marker : ' '} ${indicator} ${bodyText}`, innerWidth);
+    canvas.add({
+      kind: 'button',
+      target: { kind: 'picker', index: row.index },
+      x: innerX,
+      y,
+      width: innerWidth,
+      height: 1,
+      content: line(false),
+      focusedContent: line(true),
+      attr: selected ? theme.selected : theme.text,
+      focusedAttr: theme.focused,
+    });
+  });
+
+  if (detailLines > 0) {
+    const dividerY = listY + visible;
+    canvas.divider(rect, dividerY, true);
+    const detailWidth = innerWidth - 2;
+    const desc = picker.filtered[picker.highlighted]?.description ?? '';
+    if (desc && detailWidth > 0) {
+      canvas.wrappedText(innerX + 1, dividerY + 1, detailWidth, detailLines, desc, theme.text);
+    }
+  }
+}
+
 /** Key hints removed in this order when the footer is too narrow. */
-const EXPENDABLE_HINTS = ['Enter open', 'Enter confirm', 'Tab switch'];
+const EXPENDABLE_HINTS = ['Ctrl-A all', 'Type filter', 'Enter open', 'Enter confirm', 'Tab switch'];
 
 function hintLine(model: TuiModel, glyphs: IGlyphs, text: ITextTools, width: number): string {
   const { vertical, horizontal } = glyphs.keys;
   const parts: string[] = [];
-  const canSwitch = model.availableRegions().length > 1;
 
-  switch (model.region) {
-    case 'commands':
-      parts.push(`${vertical} select`, 'Enter open');
-      break;
-    case 'fields':
-      parts.push(`${vertical} move`);
-      parts.push(model.focusedField?.kind === 'flag' ? 'Space toggle' : 'Ctrl-U clear');
-      break;
-    case 'buttons':
-      parts.push(`${horizontal} choose`, 'Enter confirm');
-      break;
+  if (model.picker) {
+    parts.push(`${vertical} move`);
+    if (model.picker.field.input.multiple) {
+      parts.push('Space toggle', 'Type filter', 'Ctrl-A all', 'Enter done');
+    } else {
+      parts.push('Type filter', 'Enter select');
+    }
+    parts.push(model.picker.filter ? 'Esc clear' : 'Esc cancel');
+  } else {
+    const canSwitch = model.availableRegions().length > 1;
+    switch (model.region) {
+      case 'commands':
+        parts.push(`${vertical} select`, 'Enter open');
+        break;
+      case 'fields':
+        parts.push(`${vertical} move`);
+        if (model.focusedField?.kind === 'flag') {
+          parts.push('Space toggle');
+        } else if (model.focusedField?.kind === 'choice') {
+          parts.push('Enter choose', 'Ctrl-U clear');
+        } else {
+          parts.push('Ctrl-U clear');
+        }
+        break;
+      case 'buttons':
+        parts.push(`${horizontal} choose`, 'Enter confirm');
+        break;
+    }
+    if (canSwitch) {
+      parts.push('Tab switch');
+    }
+    parts.push('Ctrl-R run', 'Ctrl-Y copy', model.escapeLeaves ? 'Esc cancel' : 'Esc back');
   }
-  if (canSwitch) {
-    parts.push('Tab switch');
-  }
-  parts.push('Ctrl-R run', 'Ctrl-Y copy', model.escapeLeaves ? 'Esc cancel' : 'Esc back');
 
   const separator = ` ${glyphs.separator} `;
   for (const hint of EXPENDABLE_HINTS) {
@@ -769,6 +1100,9 @@ export function messageOf(
   text: ITextTools,
   width: number
 ): ITuiMessageLook {
+  if (model.picker) {
+    return { text: hintLine(model, glyphs, text, width), attr: theme.muted, isProblem: false };
+  }
   if (model.message) {
     const isProblem = model.message.kind === 'error';
     return { text: model.message.text, attr: isProblem ? theme.problem : theme.text, isProblem };
@@ -965,7 +1299,10 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
     })
   );
   const commandsHeight = hasCommands ? model.entries.length + 2 : 0;
-  const panelHeight = Math.max(fieldsHeight, commandsHeight);
+  const basePanelHeight = Math.max(fieldsHeight, commandsHeight);
+  const panelHeight = model.picker
+    ? Math.max(basePanelHeight, pickerRows(model.picker.choices).length + 6)
+    : basePanelHeight;
   const footerHeight = footerHeightFor(context.height);
 
   const extras = extraLinesFor(model.entry.command?.token ?? null, context, width);
@@ -1037,7 +1374,9 @@ export function layoutTui(model: TuiModel, context: ILayoutContext): ITuiView {
     width,
     height: height - headerHeight - footerHeight - footerLines.length,
   };
-  if (sideBySide) {
+  if (model.picker) {
+    layoutPicker(canvas, model, context, body);
+  } else if (sideBySide) {
     layoutCommands(canvas, model, context, { ...body, width: leftWidth });
     layoutFields(canvas, model, context, {
       ...body,

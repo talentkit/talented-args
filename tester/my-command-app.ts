@@ -59,9 +59,31 @@ let program = talentedArgs(
     }),
     verify: ta.command('verify', 'Check a snapshot for damaged files', {
       snapshot: ta.arg(['-i', '--snapshot'], 'Snapshot name or ID').positional().default('latest'),
+      checks: ta
+        .arg(['--check'], 'Integrity checks to run')
+        .choices([
+          { value: 'manifest', group: 'Metadata', description: 'Verify snapshot manifest JSON' },
+          { value: 'index', group: 'Metadata', description: 'Verify chunk index entries' },
+          { value: 'hashes', group: 'Data', description: 'Recompute SHA-256 checksums for blocks' },
+          {
+            value: 'decompress',
+            group: 'Data',
+            description: 'Decompress stored blocks to test streams',
+          },
+          {
+            value: 'orphans',
+            group: 'Repository',
+            description: 'Scan for unreferenced pack files',
+          },
+        ])
+        .multiple({ greedy: true }),
     }),
     list: ta.command('list', 'List recent snapshots', {
       limit: ta.arg(['-l', '--limit'], 'Number of snapshots to show', Number).default(10),
+      format: ta
+        .arg(['-f', '--format'], 'Output format')
+        .choices(['table', 'json', 'yaml'])
+        .default('table'),
     }),
   })
 );

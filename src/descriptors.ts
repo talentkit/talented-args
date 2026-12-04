@@ -1,5 +1,5 @@
 import { DefinitionError } from './errors';
-import { ISimplify, isPlainObject } from './tools';
+import { ISimplify, getOrCreate, isPlainObject } from './tools';
 
 /** An option name as typed on the command line, such as `-p` or `--port`. */
 export type IOptionName = `-${string}`;
@@ -32,6 +32,51 @@ export interface ICommandDescription {
 
   /** Longer description shown in command help instead of `summary`. */
   details?: string;
+}
+
+/** Primitive value accepted by `.choices()`. */
+export type IChoicePrimitive = string | number;
+
+/** Choice entry with an optional description and group heading for help and interactive picking. */
+export interface IChoice<TValue extends IChoicePrimitive = string> {
+  /** Value typed on the command line and returned in the parsed result. */
+  readonly value: TValue;
+
+  /** Short explanation shown in the interactive picker and help. */
+  readonly description?: string | undefined;
+
+  /** Group heading under which this choice appears, such as a category name. */
+  readonly group?: string | undefined;
+}
+
+/** One allowed value passed to `.choices()`: a primitive value or a detailed choice object. */
+export type IChoiceInput<TValue extends IChoicePrimitive = string> = TValue | IChoice<TValue>;
+
+/** Extract the parsed value type from a choice input type. */
+export type IChoiceValue<TChoice> = TChoice extends IChoice<infer TValue>
+  ? TValue
+  : TChoice extends IChoicePrimitive
+  ? TChoice
+  : never;
+
+/** Normalized choice stored on an input specification. */
+export interface INormalizedChoice {
+  readonly value: IChoicePrimitive;
+
+  /** Canonical string form used for CLI tokens, help, and display. */
+  readonly raw: string;
+
+  /** Short description, or empty string if none was given. */
+  readonly description: string;
+
+  /** Group name, or `null` when ungrouped. */
+  readonly group: string | null;
+}
+
+/** Choices sharing a group heading, in first-seen group order. */
+export interface IChoiceGroup {
+  readonly group: string | null;
+  readonly choices: readonly INormalizedChoice[];
 }
 
 // *********************************************************************************************************************
@@ -78,6 +123,9 @@ export interface IInputSpec {
 
   /** Text used as the value when the option is given without one, or `null` if it needs one. */
   readonly preset: string | null;
+
+  /** Allowed values for this input, or `null` when any value is accepted. */
+  readonly choices: readonly INormalizedChoice[] | null;
 }
 
 export type IPresence = 'optional' | 'required' | 'defaulted';
@@ -128,6 +176,23 @@ export function inputSpellings(input: IInputSpec): string[] {
   return [...input.aliases.map(alias => `-${alias}`), ...input.names.map(name => `--${name}`)];
 }
 
+/** Group normalized choices by their group heading, preserving first-seen group and item order. */
+export function groupChoices(choices: readonly INormalizedChoice[]): IChoiceGroup[] {
+  const byGroup = new Map<string | null, INormalizedChoice[]>();
+  for (const choice of choices) {
+    getOrCreate(byGroup, choice.group, () => []).push(choice);
+  }
+  return [...byGroup].map(([group, items]) => ({ group, choices: items }));
+}
+
+/** Find a normalized choice matching a converted value. */
+export function findChoice(
+  choices: readonly INormalizedChoice[],
+  value: unknown
+): INormalizedChoice | undefined {
+  return choices.find(choice => choice.value === value);
+}
+
 // *********************************************************************************************************************
 
 /** Type-only marker carrying an argument's value type and whether its property is guaranteed. */
@@ -174,6 +239,121 @@ function assertLabel(label: unknown): asserts label is string {
   }
 }
 
+function assertDefaultChoice(input: IInputSpec, value: unknown): void {
+  if (input.choices !== null && !findChoice(input.choices, value)) {
+    throw new DefinitionError(
+      `default value "${String(value)}" of ${inputDisplayName(input)} is not one of its choices`
+    );
+  }
+}
+
+function assertPresetMatchesChoices(
+  input: IInputSpec,
+  choices: readonly INormalizedChoice[],
+  preset: string
+): void {
+  let value: unknown = preset;
+  if (input.valueType === 'number') {
+    try {
+      value = convertNumber(preset);
+    } catch {
+      value = NaN;
+    }
+  } else if (input.valueType !== 'string') {
+    return;
+  }
+  if (!findChoice(choices, value)) {
+    throw new DefinitionError(
+      `preset "${preset}" of ${inputDisplayName(input)} is not one of its choices`
+    );
+  }
+}
+
+function assertChoiceValue(
+  input: IInputSpec,
+  rawValue: unknown
+): asserts rawValue is IChoicePrimitive {
+  const name = inputDisplayName(input);
+  const isString = typeof rawValue === 'string';
+  const isNumber = typeof rawValue === 'number' && Number.isFinite(rawValue);
+  if (input.valueType === 'string' && !isString) {
+    throw new DefinitionError(`choices of ${name} must be strings`);
+  }
+  if (input.valueType === 'number' && !isNumber) {
+    throw new DefinitionError(`choices of ${name} must be finite numbers`);
+  }
+  if (!isString && !isNumber) {
+    throw new DefinitionError(`choices of ${name} must be strings or finite numbers`);
+  }
+}
+
+function parseChoices(input: IInputSpec, rawChoices: unknown): readonly INormalizedChoice[] {
+  const name = inputDisplayName(input);
+  if (input.rest) {
+    throw new DefinitionError(`${name} is a ta.rest(), so it can't have choices`);
+  }
+  if (!Array.isArray(rawChoices) || !rawChoices.length) {
+    throw new DefinitionError(`choices of ${name} must be a non-empty array`);
+  }
+
+  const normalized: INormalizedChoice[] = [];
+  const seenRaws = new Set<string>();
+
+  for (const entry of rawChoices) {
+    let rawValue: unknown;
+    let rawDescription: unknown;
+    let rawGroup: unknown;
+
+    if (typeof entry === 'string' || typeof entry === 'number') {
+      rawValue = entry;
+    } else if (isPlainObject(entry) && 'value' in entry) {
+      rawValue = entry['value'];
+      rawDescription = entry['description'];
+      rawGroup = entry['group'];
+    } else {
+      throw new DefinitionError(
+        `each choice of ${name} must be a value or an object with a "value" property`
+      );
+    }
+
+    assertChoiceValue(input, rawValue);
+
+    if (rawDescription !== undefined && typeof rawDescription !== 'string') {
+      throw new DefinitionError(`choice description on ${name} must be a string`);
+    }
+    if (rawGroup !== undefined && typeof rawGroup !== 'string') {
+      throw new DefinitionError(`choice group on ${name} must be a string`);
+    }
+
+    const value: IChoicePrimitive = Object.is(rawValue, -0) ? 0 : rawValue;
+    const raw = String(value);
+    if (seenRaws.has(raw)) {
+      throw new DefinitionError(`choice "${raw}" of ${name} is listed twice`);
+    }
+    seenRaws.add(raw);
+
+    const description = rawDescription !== undefined ? rawDescription.trim() : '';
+    const group = rawGroup !== undefined ? rawGroup.trim() || null : null;
+    normalized.push(Object.freeze({ value, raw, description, group }));
+  }
+
+  if (input.preset !== null) {
+    assertPresetMatchesChoices(input, normalized, input.preset);
+  }
+
+  return Object.freeze(normalized);
+}
+
+function withChoices(arg: Arg<unknown, boolean>, choices: unknown): IArgState {
+  const state = stateOf(arg);
+  if (state.presence !== 'optional') {
+    throw new DefinitionError(
+      `choices() on ${inputDisplayName(state.input)} must be called before required() or default()`
+    );
+  }
+  return withInput(arg, { choices: parseChoices(state.input, choices) });
+}
+
 /** An option that accepts one value, such as `--port 8080`. */
 export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TValue, TPresent> {
   constructor(state: IArgState) {
@@ -193,7 +373,9 @@ export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TVal
    * Defaults bypass the converter. Replaces any previous requirement.
    */
   default(value: TValue): ValueArg<TValue, true> {
-    return new ValueArg({ ...stateOf(this), presence: 'defaulted', defaultValue: value });
+    const state = stateOf(this);
+    assertDefaultChoice(state.input, value);
+    return new ValueArg({ ...state, presence: 'defaulted', defaultValue: value });
   }
 
   /** Show a custom value label in help, such as `--port TCP_PORT`. */
@@ -233,12 +415,29 @@ export class ValueArg<TValue, TPresent extends boolean = false> extends Arg<TVal
    * A value right after the option is still taken, unless it starts with a dash or is a command name.
    */
   preset(text: string): ValueArg<TValue, TPresent> {
+    const state = stateOf(this);
     if (typeof text !== 'string') {
       throw new DefinitionError(
-        `preset of ${inputDisplayName(stateOf(this).input)} must be a string, like a typed value`
+        `preset of ${inputDisplayName(state.input)} must be a string, like a typed value`
       );
     }
+    if (state.input.choices !== null) {
+      assertPresetMatchesChoices(state.input, state.input.choices, text);
+    }
     return new ValueArg(withInput(this, { preset: text }));
+  }
+
+  /**
+   * Restrict this option to a fixed list of allowed values.
+   * Accepts plain values or `{ value, description, group }` objects.
+   * Literal values infer a union type; runtime arrays work too.
+   * Call this before `required()` or `default()`.
+   */
+  choices<const TChoice extends IChoiceInput<TValue & IChoicePrimitive>>(
+    this: ValueArg<TValue & IChoicePrimitive, false>,
+    choices: readonly TChoice[]
+  ): ValueArg<IChoiceValue<TChoice>, false> {
+    return new ValueArg(withChoices(this, choices));
   }
 
   /**
@@ -285,12 +484,16 @@ export class ListArg<TItem, TPresent extends boolean = false> extends Arg<TItem[
    * Defaults bypass the converter. Replaces any previous requirement.
    */
   default(value: readonly TItem[]): ListArg<TItem, true> {
+    const state = stateOf(this);
     if (!Array.isArray(value)) {
       throw new DefinitionError(
-        `default value of ${inputDisplayName(stateOf(this).input)} must be an array`
+        `default value of ${inputDisplayName(state.input)} must be an array`
       );
     }
-    return new ListArg({ ...stateOf(this), presence: 'defaulted', defaultValue: value });
+    for (const item of value) {
+      assertDefaultChoice(state.input, item);
+    }
+    return new ListArg({ ...state, presence: 'defaulted', defaultValue: [...value] });
   }
 
   /** Show a custom value label in help, such as `--tag NAME`. */
@@ -322,6 +525,19 @@ export class ListArg<TItem, TPresent extends boolean = false> extends Arg<TItem[
    */
   positional(): ListArg<TItem, TPresent> {
     return new ListArg(withInput(this, { positional: true }));
+  }
+
+  /**
+   * Restrict each item in this list to a fixed set of allowed values.
+   * Accepts plain values or `{ value, description, group }` objects.
+   * Literal values infer a union element type; runtime arrays work too.
+   * Call this before `required()` or `default()`.
+   */
+  choices<const TChoice extends IChoiceInput<TItem & IChoicePrimitive>>(
+    this: ListArg<TItem & IChoicePrimitive, false>,
+    choices: readonly TChoice[]
+  ): ListArg<IChoiceValue<TChoice>, false> {
+    return new ListArg(withChoices(this, choices));
   }
 }
 
@@ -712,6 +928,7 @@ function createInput(
     negatable: false,
     rest: false,
     preset: null,
+    choices: null,
   };
   assertDescription(description, inputDisplayName(input));
   return Object.freeze({ ...input, description });

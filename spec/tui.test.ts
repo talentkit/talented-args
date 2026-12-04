@@ -829,4 +829,135 @@ describe('interactive mode screen', () => {
       });
     });
   });
+
+  describe('choice picker', () => {
+    const seedChoices = [
+      { value: 'User', group: 'Categories', description: 'All User seeds' },
+      { value: 'Scenario', group: 'Categories', description: 'All Scenario seeds' },
+      { value: 'U_BARRY', group: 'User', description: 'Barry user account' },
+      { value: 'U_NAG', group: 'User', description: 'Nagging user account' },
+      { value: 'SCN_NAG', group: 'Scenario', description: 'Nagging scenario' },
+    ];
+
+    const defineChoiceApp = (ta: IBuilder) => ({
+      format: ta.arg('--format', 'Output format').choices(['json', 'yaml', 'text']).default('json'),
+      secret: ta.arg('--secret', 'Secret key').choices(['alpha', 'beta']).sensitive(),
+      seed: ta.command('seed', 'Seed records', {
+        idsOrCategories: ta
+          .arg('--idsOrCategories', 'List of IDs or categories to seed.')
+          .choices(seedChoices)
+          .multiple({ greedy: true })
+          .positional(),
+      }),
+    });
+
+    it('lets the user filter, multi-select grouped choices, pick a single choice, and run', async () => {
+      const t = open({ tokens: ['seed', '--interactive'] }, defineChoiceApp);
+      expect(t.lines().join('\n')).toContain('(choose) ▾');
+
+      // Open multi-select picker for --idsOrCategories
+      await t.press('ENTER');
+      expect(t.lines().join('\n')).toContain('--idsOrCategories (0 selected)');
+      expect(t.lines().join('\n')).toContain('Categories');
+      expect(t.lines().join('\n')).toContain('All User seeds');
+
+      // Filter to 'nag', toggle both U_NAG and SCN_NAG
+      await t.burst('n', 'a', 'g');
+      expect(t.lines().join('\n')).toContain('2 / 5');
+      await t.press(' ', 'DOWN', ' ');
+      expect(t.lines().join('\n')).toContain('--idsOrCategories (2 selected)');
+      expect(previewLine(t)).toBe(' $ app seed --idsOrCategories=U_NAG --idsOrCategories=SCN_NAG');
+
+      // Confirm multi-select
+      await t.press('ENTER');
+      expect(t.lines().join('\n')).toContain('U_NAG, SCN_NAG ▾');
+
+      // Move to --format (single-select), pick yaml
+      await t.press('DOWN', 'ENTER');
+      expect(t.lines().join('\n')).toContain('(○) yaml');
+      await t.press('DOWN', 'ENTER');
+      expect(t.lines().join('\n')).toContain('yaml ▾');
+
+      // Move to sensitive choice --secret, pick beta, verify preview masks it
+      await t.press('DOWN', 'ENTER', 'DOWN', 'ENTER');
+      expect(t.lines().join('\n')).toContain('•••••• ▾');
+      expect(t.screen.model.preview()).toBe(
+        'app seed --idsOrCategories=U_NAG --idsOrCategories=SCN_NAG --format=yaml --secret=••••••'
+      );
+
+      // Run
+      await t.press('CTRL_R');
+      await expect(t.finished).resolves.toEqual({
+        kind: 'run',
+        command: 'seed',
+        tokens: [
+          '--idsOrCategories=U_NAG',
+          '--idsOrCategories=SCN_NAG',
+          '--format=yaml',
+          '--secret=beta',
+        ],
+      });
+    });
+
+    it('masks sensitive choices in copied display while keeping the real value for the clipboard', async () => {
+      const t = open({ tokens: ['seed', '--interactive'] }, defineChoiceApp);
+      await t.press('DOWN', 'DOWN', 'ENTER', 'DOWN', 'ENTER', 'CTRL_Y');
+      await expect(t.finished).resolves.toEqual({
+        kind: 'copy',
+        command: 'seed',
+        tokens: ['--secret=beta'],
+        text: 'app seed --secret=beta',
+        shown: 'app seed --secret=••••••',
+        masked: ['--secret'],
+      });
+    });
+
+    it('does not reveal a previously selected sensitive value when reopening its picker', async () => {
+      const t = open({ tokens: ['seed', '--secret=beta', '--interactive'] }, defineChoiceApp);
+      await t.press('DOWN', 'DOWN', 'ENTER');
+      const openScreen = t.lines().join('\n');
+      expect(openScreen).not.toContain('(●)');
+      expect(openScreen).toContain('▸ (○) alpha');
+
+      // Canceling with Escape keeps the original sensitive value intact.
+      await t.press('ESCAPE', 'CTRL_R');
+      await expect(t.finished).resolves.toEqual({
+        kind: 'run',
+        command: 'seed',
+        tokens: ['--secret=beta'],
+      });
+    });
+
+    it('keeps default terminal backgrounds across the open picker', async () => {
+      const t = open({ tokens: ['seed', '--interactive'] }, defineChoiceApp);
+      await t.press('ENTER');
+      t.lines().forEach((line, y) => {
+        for (let x = 0; x < 80; x++) {
+          expect({ x, y, char: line[x], bgColor: t.attrAt(x, y).bgColor }).toMatchObject({
+            bgColor: 'default',
+          });
+        }
+      });
+    });
+
+    it('drops removed remembered choices when opening the screen', async () => {
+      const t = open(
+        {
+          remembered: {
+            command: 'seed',
+            common: { '--format': 'removed' },
+            commands: { seed: { '--idsOrCategories': ['U_BARRY', 'GONE_ID'] } },
+          },
+        },
+        defineChoiceApp
+      );
+      expect(previewLine(t)).toBe(' $ app seed --idsOrCategories=U_BARRY');
+      await t.press('CTRL_R');
+      await expect(t.finished).resolves.toEqual({
+        kind: 'run',
+        command: 'seed',
+        tokens: ['--idsOrCategories=U_BARRY'],
+      });
+    });
+  });
 });

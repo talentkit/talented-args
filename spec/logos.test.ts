@@ -103,7 +103,7 @@ function openScreen(appInfo: IAppInfo) {
     maskChar: '*',
   });
   const theme = createTheme(compiled.styles);
-  const scroll = { commands: 0, fields: 0 };
+  const scroll = { commands: 0, fields: 0, picker: 0 };
   const layout = (width: number, height: number): ITuiView =>
     layoutTui(model, {
       width,

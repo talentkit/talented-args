@@ -95,7 +95,7 @@ export class TuiScreen {
   private readonly theme: ITuiTheme;
   private readonly glyphs: IGlyphs;
   private readonly text: ITextTools;
-  private readonly scroll: IScrollState = { commands: 0, fields: 0 };
+  private readonly scroll: IScrollState = { commands: 0, fields: 0, picker: 0 };
 
   private elements: IElement[] = [];
   private focusedBox: IEditableTextBox | null = null;

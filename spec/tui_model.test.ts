@@ -976,3 +976,211 @@ describe('interactive mode with the newer kinds of input', () => {
     expect(model.tokens()).toEqual(['--fake=basic']);
   });
 });
+
+describe('interactive mode choice picker', () => {
+  const seedChoices = [
+    { value: 'User', group: 'Categories', description: 'All User seeds' },
+    { value: 'Scenario', group: 'Categories', description: 'All Scenario seeds' },
+    { value: 'U_BARRY', group: 'User', description: 'Barry user account' },
+    { value: 'U_NAG', group: 'User', description: 'Nagging user account' },
+    { value: 'SCN_NAG', group: 'Scenario', description: 'Nagging scenario with drafts' },
+    // Out-of-order group entry to verify picker groups choices in first-seen group order.
+    { value: 'U_ADMIN', group: 'User', description: 'Admin user account' },
+  ];
+
+  const definePicker = (ta: IBuilder) => ({
+    format: ta
+      .arg('--format', 'Output format')
+      .choices([
+        { value: 'json', description: 'JSON output' },
+        { value: 'yaml', description: 'YAML output' },
+        { value: 'text', description: 'Plain text' },
+      ])
+      .default('json'),
+    seed: ta.command('seed', 'Seed well-known IDs', {
+      idsOrCategories: ta
+        .arg('--idsOrCategories', 'List of IDs or categories to seed.')
+        .choices(seedChoices)
+        .multiple({ greedy: true })
+        .positional(),
+      stdout: ta.flag('--stdout', 'Write output to stdout'),
+    }),
+  });
+
+  it('opens a single-select picker, filters, selects, and clears with Ctrl-U', () => {
+    const { model, press } = open(['seed'], {}, definePicker);
+    // Move past --idsOrCategories and --stdout to common --format
+    press('DOWN', 'DOWN');
+    expect(model.focusedField).toMatchObject({
+      name: '--format',
+      kind: 'choice',
+      hint: '3 choices · default: json',
+    });
+
+    expect(press('ENTER')).toBe('redraw');
+    expect(model.picker).toMatchObject({
+      highlighted: 0,
+      filter: '',
+    });
+    expect(model.picker?.choices).toHaveLength(3);
+
+    // Type to filter to yaml
+    press('y', 'a');
+    expect(model.picker?.filtered.map(c => c.raw)).toEqual(['yaml']);
+    expect(model.picker?.filtered[model.picker.highlighted]?.raw).toBe('yaml');
+
+    // Confirm selection
+    expect(press('ENTER')).toBe('redraw');
+    expect(model.picker).toBeNull();
+    expect(model.focusedField?.name).toBe('--format');
+    expect(model.tokens()).toEqual(['seed', '--format=yaml']);
+
+    // Reopening starts with the currently selected choice highlighted
+    press(' ');
+    expect(model.picker?.filtered[model.picker.highlighted]?.raw).toBe('yaml');
+    // Escape cancels without changing value
+    press('DOWN', 'ESCAPE');
+    expect(model.picker).toBeNull();
+    expect(model.tokens()).toEqual(['seed', '--format=yaml']);
+
+    // Ctrl-U clears the selection in the fields panel
+    expect(press('CTRL_U')).toBe('redraw');
+    expect(model.tokens()).toEqual(['seed']);
+  });
+
+  it('groups choices, filters across value/group/description, toggles with Space and Ctrl-A, and reverts on Esc', () => {
+    const { model, press, parsed } = open(['seed'], {}, definePicker);
+    expect(model.focusedField?.name).toBe('--idsOrCategories');
+    press('ENTER');
+
+    // U_ADMIN (defined last) is grouped under User alongside U_BARRY and U_NAG.
+    expect(model.picker?.choices.map(choice => `${choice.group}:${choice.raw}`)).toEqual([
+      'Categories:User',
+      'Categories:Scenario',
+      'User:U_BARRY',
+      'User:U_NAG',
+      'User:U_ADMIN',
+      'Scenario:SCN_NAG',
+    ]);
+
+    // Filter by description word 'drafts'
+    press('d', 'r', 'a', 'f', 't', 's');
+    expect(model.picker?.filtered.map(c => c.raw)).toEqual(['SCN_NAG']);
+    press(' ');
+    expect(model.picker?.selected).toEqual(['SCN_NAG']);
+    // Live preview updates as items are toggled
+    expect(model.preview()).toBe('app seed --idsOrCategories=SCN_NAG');
+
+    // First Escape clears the filter instead of discarding selections
+    press('ESCAPE');
+    expect(model.picker).not.toBeNull();
+    expect(model.picker?.filter).toBe('');
+    expect(model.picker?.selected).toEqual(['SCN_NAG']);
+
+    // Filter by group name 'user' and select all matching items with Ctrl-A
+    press('u', 's', 'e', 'r');
+    expect(model.picker?.filtered.map(c => c.raw)).toEqual(['User', 'U_BARRY', 'U_NAG', 'U_ADMIN']);
+    press('CTRL_A');
+    expect(model.picker?.selected).toEqual(['SCN_NAG', 'User', 'U_BARRY', 'U_NAG', 'U_ADMIN']);
+    // Pressing Ctrl-A again when all visible are selected deselects only the visible items
+    press('CTRL_A');
+    expect(model.picker?.selected).toEqual(['SCN_NAG']);
+
+    // Select U_BARRY and confirm
+    press('DOWN', ' ', 'ENTER');
+    expect(model.picker).toBeNull();
+    expect(model.tokens()).toEqual([
+      'seed',
+      '--idsOrCategories=SCN_NAG',
+      '--idsOrCategories=U_BARRY',
+    ]);
+    expect(parsed()).toEqual({
+      ok: true,
+      args: { format: 'json', seed: { idsOrCategories: ['SCN_NAG', 'U_BARRY'] } },
+    });
+
+    // Opening again, toggling, and pressing Esc (with empty filter) reverts to the previous selection
+    press('ENTER');
+    press(' '); // toggle 'User' on
+    expect(model.picker?.selected).toEqual(['SCN_NAG', 'U_BARRY', 'User']);
+    press('ESCAPE');
+    expect(model.picker).toBeNull();
+    expect(model.tokens()).toEqual([
+      'seed',
+      '--idsOrCategories=SCN_NAG',
+      '--idsOrCategories=U_BARRY',
+    ]);
+  });
+
+  it('handles zero filter matches and Backspace/Ctrl-U in the picker', () => {
+    const { model, press } = open(['seed'], {}, definePicker);
+    press('ENTER', 'z', 'z', 'z');
+    expect(model.picker?.filtered).toEqual([]);
+    expect(press(' ')).toBe('none');
+    expect(press('DOWN')).toBe('none');
+    expect(press('BACKSPACE')).toBe('redraw');
+    expect(model.picker?.filter).toBe('zz');
+    expect(press('CTRL_U')).toBe('redraw');
+    expect(model.picker?.filter).toBe('');
+    expect(model.picker?.filtered).toHaveLength(6);
+  });
+
+  it('drops removed remembered choices without error while preserving valid ones', () => {
+    const { model } = open([], {}, definePicker, {
+      command: 'seed',
+      common: { '--format': 'xml' },
+      commands: { seed: { '--idsOrCategories': ['U_BARRY', 'U_DELETED', 'SCN_NAG'] } },
+    });
+    expect(model.tokens()).toEqual([
+      'seed',
+      '--idsOrCategories=U_BARRY',
+      '--idsOrCategories=SCN_NAG',
+    ]);
+    expect(model.handleKey('CTRL_R', false)).toEqual({
+      kind: 'run',
+      command: 'seed',
+      tokens: ['--idsOrCategories=U_BARRY', '--idsOrCategories=SCN_NAG'],
+    });
+  });
+
+  it('keeps an invalid CLI seed value and its error across picker Escape until replaced', () => {
+    const { model, press } = open(['seed', 'TYPO', '--interactive'], {}, definePicker);
+    const field = model.focusedField;
+    expect(press('CTRL_R')).toBe('redraw');
+    expect(model.message?.kind).toBe('error');
+    expect(model.message?.text).toContain('"TYPO" is not allowed');
+    expect(field ? model.error(field) : null).toContain('"TYPO" is not allowed');
+
+    // Opening the picker and canceling with Escape restores both draft and validation error.
+    press('ENTER', 'ESCAPE');
+    expect(model.tokens()).toEqual(['seed', '--idsOrCategories=TYPO']);
+    expect(field ? model.error(field) : null).toContain('"TYPO" is not allowed');
+
+    // Picking valid items replaces the invalid CLI seed and clears the error.
+    press('ENTER', ' ', 'ENTER');
+    expect(field ? model.error(field) : null).toBeNull();
+    expect(press('CTRL_R')).toEqual({
+      kind: 'run',
+      command: 'seed',
+      tokens: ['--idsOrCategories=User'],
+    });
+  });
+
+  it('preserves raw tokens and repeated list items when entering and submitting without picker edits', () => {
+    const { model, press, parsed } = open(
+      ['--x', '1', '--ids', 'a', '--ids', 'b', '--ids', 'a', '--interactive'],
+      {},
+      ta => ({
+        x: ta.arg('--x', 'Shifted number', s => Number(s) + 1).choices([2, 3, 4]),
+        ids: ta.arg('--ids', 'IDs').choices(['a', 'b']).multiple(),
+      })
+    );
+    expect(model.tokens()).toEqual(['--x=1', '--ids=a', '--ids=b', '--ids=a']);
+    expect(parsed()).toEqual({ ok: true, args: { x: 2, ids: ['a', 'b', 'a'] } });
+    expect(press('CTRL_R')).toEqual({
+      kind: 'run',
+      command: null,
+      tokens: ['--x=1', '--ids=a', '--ids=b', '--ids=a'],
+    });
+  });
+});

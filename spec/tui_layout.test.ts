@@ -73,7 +73,7 @@ function open(
     commandChosen: false,
     maskChar: '*',
   });
-  const scroll: IScrollState = { commands: 0, fields: 0 };
+  const scroll: IScrollState = { commands: 0, fields: 0, picker: 0 };
   const theme = createTheme(compiled.styles);
   const layout = (width: number, height: number, glyphs = UNICODE_GLYPHS): ITuiView =>
     layoutTui(model, {
@@ -531,7 +531,9 @@ describe('interactive mode layout', () => {
     expect(dividerIndex).toBeGreaterThan(summaryIndex);
     expect(applyIndex).toBe(dividerIndex + 1);
 
-    const cleanupNodes = cleanupView.nodes.filter((node): node is ITextNode => node.kind === 'text');
+    const cleanupNodes = cleanupView.nodes.filter(
+      (node): node is ITextNode => node.kind === 'text'
+    );
     expect(cleanupNodes.find(node => node.lines[0]?.includes('Find what checkouts'))?.attr).toEqual(
       theme.muted
     );
@@ -809,5 +811,114 @@ describe('interactive mode header and footer', () => {
     const lines = draw(layout(100, 40), 100, 40);
     expect(lines.slice(0, 2)).toEqual(['  Only text', '']);
     expect(lines).not.toContain('Tool');
+  });
+});
+
+describe('interactive mode choice picker layout', () => {
+  const categories = Array.from({ length: 10 }, (_, index) => `Group${index + 1}`);
+  const longChoices = [
+    ...categories.map(category => ({
+      value: category,
+      group: 'Categories',
+      description: `All items in ${category}`,
+    })),
+    ...categories.flatMap(category =>
+      Array.from({ length: 5 }, (_, item) => ({
+        value: `${category.toUpperCase()}_ID_${item + 1}`,
+        group: category,
+        description: `Detailed description for ${category} item ${item + 1}`,
+      }))
+    ),
+  ];
+
+  const defineLong = (ta: IBuilder) => ({
+    seed: ta.command('seed', 'Seed records', {
+      ids: ta
+        .arg('--ids', 'Seed IDs or categories')
+        .choices(longChoices)
+        .multiple({ greedy: true })
+        .positional(),
+    }),
+  });
+
+  it('renders grouped choices, filter bar, scroll arrows, and detail line without overflowing', () => {
+    const { model, layout } = open(defineLong);
+    model.handleKey('ENTER', false);
+    const view = layout(80, 24);
+    const lines = draw(view, 80, 24);
+    expect(lines.join('\n')).toContain('--ids (0 selected)');
+    expect(lines.join('\n')).toContain('Filter:');
+    expect(lines.join('\n')).toContain('60 choices');
+    expect(lines.join('\n')).toContain('Categories');
+    expect(lines.join('\n')).toContain('All items in Group1');
+    // Scroll down indicator on bottom border
+    expect(lines.some(line => line.includes('↓'))).toBe(true);
+
+    // Keep bounds constant while filtering down to 1 item
+    for (const ch of 'GROUP10_ID_5') {
+      model.handleKey(ch, true);
+    }
+    const filteredView = layout(80, 24);
+    expect(filteredView.bounds).toEqual(view.bounds);
+    const filteredLines = draw(filteredView, 80, 24).join('\n');
+    expect(filteredLines).toContain('1 / 60');
+    expect(filteredLines).toContain('GROUP10_ID_5');
+    expect(filteredLines).toContain('Esc clear');
+
+    // Zero matches show an empty-state message without resizing
+    model.handleKey('z', true);
+    const emptyView = layout(80, 24);
+    expect(emptyView.bounds).toEqual(view.bounds);
+    expect(draw(emptyView, 80, 24).join('\n')).toContain('No matching choices');
+  });
+
+  it('fits narrow and short terminals cleanly and supports ASCII glyphs', () => {
+    for (const [width, height] of [
+      [32, 12],
+      [40, 16],
+      [28, 9],
+      [80, 14],
+      [80, 7],
+    ] as const) {
+      const { model, layout } = open(defineLong);
+      model.handleKey('ENTER', false);
+      const view = layout(width, height);
+      const lines = draw(view, width, height);
+      expect(lines.length).toBeLessThanOrEqual(height);
+      expect(lines.every(line => line.length <= width)).toBe(true);
+      // Focused choice button must stay rendered even at the 7-row minimum terminal height.
+      expect(
+        view.nodes.some(
+          node => node.kind === 'button' && node.target.kind === 'picker' && node.target.index === 0
+        )
+      ).toBe(true);
+      expect(lines.join('\n')).toContain('Group1');
+    }
+
+    const { model, layout } = open(defineLong);
+    model.handleKey('ENTER', false);
+    const asciiLines = draw(layout(60, 20, ASCII_GLYPHS), 60, 20);
+    // eslint-disable-next-line no-control-regex
+    expect(asciiLines.join('')).toMatch(/^[\x00-\x7f]*$/);
+  });
+
+  it('handles very large runtime choice lists without overflowing the call stack', () => {
+    const huge = Array.from({ length: 150_000 }, (_, index) => `ITEM_${index}`);
+    const { model, layout } = open(ta => ({
+      item: ta.arg('--item', 'Huge list').choices(huge),
+    }));
+    expect(() => layout(80, 24)).not.toThrow();
+    model.handleKey('ENTER', false);
+    const view = layout(80, 24);
+    expect(draw(view, 80, 24).join('\n')).toContain('150000 choices');
+  });
+
+  it('summarizes multiple selected choices with (+N) when the field value overflows', () => {
+    const { model, layout } = open(defineLong);
+    model.handleKey('ENTER', false);
+    model.handleKey('CTRL_A', false);
+    model.handleKey('ENTER', false);
+    const lines = draw(layout(80, 24), 80, 24).join('\n');
+    expect(lines).toMatch(/Group1.*\(\+\d+\)/);
   });
 });

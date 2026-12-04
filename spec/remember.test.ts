@@ -274,3 +274,92 @@ describe('file store', () => {
     expect(libFs.readdirSync(dir)).toEqual(['file']);
   });
 });
+
+describe('remembering choices', () => {
+  function defineWithChoices(ta: IBuilder) {
+    return {
+      format: ta.arg('--format', 'Format').choices(['json', 'yaml', 'text']),
+      port: ta.arg('--port', 'Port', Number).choices([80, 443]),
+      secret: ta.arg('--secret', 'Secret').choices(['a', 'b']).sensitive(),
+      temp: ta.arg('--temp', 'Temp').choices(['x', 'y']).transient(),
+      seed: ta.command('seed', 'Seed records', {
+        ids: ta
+          .arg('--ids', 'Seed IDs')
+          .choices(['U_BARRY', 'U_NAG', 'SCN_NAG'])
+          .multiple({ greedy: true })
+          .positional(),
+      }),
+    };
+  }
+
+  it('keeps remembered choices that are still allowed and drops ones that were removed', () => {
+    const { schema } = compile({}, defineWithChoices);
+    const recalled = recall(schema, {
+      command: 'seed',
+      common: {
+        '--format': 'xml',
+        '--port': 443,
+        '--temp': 'x',
+      },
+      commands: {
+        seed: {
+          '--ids': ['U_BARRY', 'U_REMOVED', 'SCN_NAG', 'U_BARRY'],
+        },
+      },
+    });
+    const toObject = (map: ReadonlyMap<IInputSpec, readonly unknown[]> | undefined) =>
+      Object.fromEntries(
+        [...(map ?? [])].map(([input, values]) => [inputDisplayName(input), values])
+      );
+
+    // Removed single choice ('xml') and transient choice ('x') are dropped; valid numeric choice is kept.
+    expect(toObject(recalled.common)).toEqual({ '--port': ['443'] });
+    // Removed item in list is dropped while preserving order and repeated valid items.
+    const seedCommand = schema.commandsByToken.get('seed');
+    expect(toObject(seedCommand ? recalled.commands.get(seedCommand) : undefined)).toEqual({
+      '--ids': ['U_BARRY', 'SCN_NAG', 'U_BARRY'],
+    });
+  });
+
+  it('preserves raw tokens on recall for custom converters without double-converting', () => {
+    const { schema } = compile({}, ta => ({
+      x: ta.arg('--x', 'Shifted number', s => Number(s) + 1).choices([2, 3, 4]),
+    }));
+    const recalled = recall(schema, { common: { '--x': '1' } });
+    const xInput = schema.root.inputs[0];
+    expect(xInput ? recalled.common.get(xInput) : undefined).toEqual(['1']);
+  });
+
+  it('drops a choice list entirely when none of its remembered values exist anymore', () => {
+    const { schema } = compile({}, defineWithChoices);
+    const recalled = recall(schema, {
+      command: 'seed',
+      commands: { seed: { '--ids': ['OLD_1', 'OLD_2'] } },
+    });
+    const seedCommand = schema.commandsByToken.get('seed');
+    expect(seedCommand ? recalled.commands.get(seedCommand)?.size : -1).toBe(0);
+  });
+
+  it('saves valid choices and skips sensitive and transient ones', () => {
+    const { schema } = compile({}, defineWithChoices);
+    const outcome = bindTokens(schema, [
+      '--format',
+      'yaml',
+      '--secret',
+      'a',
+      '--temp',
+      'x',
+      'seed',
+      'U_BARRY',
+      'SCN_NAG',
+    ]);
+    if (outcome.kind !== 'bound') {
+      throw new Error('Expected tokens that bind');
+    }
+    expect(rememberRun(schema, {}, outcome.binding)).toEqual({
+      command: 'seed',
+      common: { '--format': 'yaml' },
+      commands: { seed: { '--ids': ['U_BARRY', 'SCN_NAG'] } },
+    });
+  });
+});

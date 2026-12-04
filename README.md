@@ -86,6 +86,7 @@ What did we do here:
 
 - [Define options](#define-options)
 - [Convert and validate values](#convert-and-validate-values)
+- [Choices](#choices)
 - [Lists and positional arguments](#lists-and-positional-arguments)
 - [Commands, groups, and shared options](#commands-groups-and-shared-options)
 - [Run metadata](#run-metadata)
@@ -127,6 +128,7 @@ These methods return new descriptors, so they don't change the original. Keep th
 | `.required()`        | Values and lists         | The user has to give a value, or at least one list item                          |
 | `.default(value)`    | Values, lists, and flags | Use this value when the option is left out                                       |
 | `.preset(value)`     | Values                   | Allow you to define `--option` without a value (the preset value will be filled) |
+| `.choices(values)`   | Values and lists         | Restrict to a fixed set of allowed values, with an interactive picker            |
 | `.label('TCP_PORT')` | Values and lists         | Show a custom value label in help                                                |
 | `.multiple()`        | Values                   | Take several values and give you an array                                        |
 | `.positional()`      | Values and lists         | Also take values without the option name                                         |
@@ -134,7 +136,7 @@ These methods return new descriptors, so they don't change the original. Keep th
 | `.transient()`       | Values, lists, and flags | Never save the value, and ignore any saved value for it next time                |
 | `.negatable()`       | Flags with a long name   | Also take `--no-<name>`, which sets the flag to `false`                          |
 
-Defaults don't go through the converter, so a number needs a numeric default, like `.default(8080)`. Calling `.required()` drops any previous default, and `.default()` replaces a previous requirement. If you want a list, call `.multiple()` before either of them.
+Defaults don't go through the converter, so a number needs a numeric default, like `.default(8080)`. Calling `.required()` drops any previous default, and `.default()` replaces a previous requirement. Call `.multiple()` and `.choices()` before either of them.
 
 `0`, `false`, and an empty string all count as values. If a flag wasn't given, its property is left out unless you set a default. Use `.default(false)` if you'd rather get `false` when the user leaves it out.
 
@@ -168,6 +170,43 @@ const program = talentedArgs({ name: 'My app' }, ta => ({
 `Number` here is stricter than the usual `Number()`. Decimal, exponent, hexadecimal, octal, and binary values are fine, as long as the result is finite. Empty text, just spaces, `NaN`, and infinity aren't. We also reject `NaN` from a custom converter, but any other checks are up to you.
 
 Converters have to return the value right away. Promises aren't supported, and both TypeScript and the runtime check for that. `Boolean` isn't supported either, since it would turn every non-empty string into `true`. Use `ta.flag()` for a switch, or write your own converter for text like `'true'` and `'false'`.
+
+#### Choices
+
+Use `.choices()` to limit an option or list to a fixed set of values. Parsing rejects any other value, `--help` shows the allowed values, and the interactive editor opens a filterable picker instead of a free-text field.
+
+```typescript
+const program = talentedArgs({ name: 'My app' }, ta => ({
+  format: ta.arg(['-f', '--format'], 'Output format').choices(['json', 'yaml', 'text']).default('json'),
+  port: ta.arg('--port', 'TCP port', Number).choices([80, 443, 8080]),
+}));
+```
+
+When you pass literal values, TypeScript infers the union type (`'json' | 'yaml' | 'text'` or `80 | 443 | 8080`). Runtime arrays work too, and each entry can also be a `{ value, description?, group? }` object (`TalentedArgChoice`) so long lists can be grouped and explained in help and the picker:
+
+```typescript
+import type { TalentedArgChoice } from 'talented-args';
+
+const seedChoices: TalentedArgChoice[] = [
+  { value: 'User', group: 'Categories', description: 'All User seeds' },
+  { value: 'U_BARRY', group: 'User', description: 'Barry user account' },
+  { value: 'SCN_NAG', group: 'Scenario', description: 'Nagging scenario' },
+];
+
+const program = talentedArgs({ name: 'Seeder' }, ta => ({
+  seed: ta.command('seed', 'Seed specific IDs or a category', {
+    idsOrCategories: ta
+      .arg('--idsOrCategories', 'List of IDs or categories to seed.')
+      .choices(seedChoices)
+      .multiple({ greedy: true })
+      .positional(),
+  }),
+}));
+```
+
+`.choices()` works before or after `.multiple()` and composes with `.positional()`, `.required()`, `.default()`, `.preset()`, `.sensitive()`, `.transient()`, and converters that return strings or numbers. Call `.choices()` before `.required()` or `.default()`.
+
+When an invalid value is given, lists of up to 10 choices name every allowed value in the error. Longer lists suggest the closest matches instead.
 
 #### Lists and positional arguments
 
@@ -339,7 +378,8 @@ The editor needs a terminal for input and output, and `TERM` has to be set to so
 | Enter                   | Open a command, go to the next field, or press the selected button  |
 | Tab / Shift-Tab         | Switch between commands, fields, and buttons                        |
 | Space on a flag         | Toggle it; negatable flags cycle through unset, `true`, and `false` |
-| Ctrl-U in a text field  | Clear the field                                                     |
+| Enter / Space on choice | Open the choice picker                                              |
+| Ctrl-U in a field       | Clear a text field or a choice selection                            |
 | Left / Right on buttons | Choose Run, Copy, or Cancel                                         |
 | Ctrl-R                  | Check the values and run                                            |
 | Ctrl-Y                  | Check the values and copy, then exit without running                |
@@ -347,6 +387,8 @@ The editor needs a terminal for input and output, and `TERM` has to be set to so
 | Ctrl-C                  | Cancel                                                              |
 
 Leave a text field blank to leave the option out. Type `""` if you actually want an empty string. A single-value field strips one pair of quotes around the whole value. In a list field, separate items with spaces. Single or double quotes and backslash escapes work there too.
+
+Inside a choice picker, type to filter across choice values, group names, and descriptions, and move with `Up`, `Down`, `PageUp`, `PageDown`, `Home`, and `End`. In a single-select picker, `Enter` picks the highlighted choice. In a multi-select picker, `Space` toggles the highlighted choice, `Ctrl-A` toggles all currently matching choices, and `Enter` confirms. `Ctrl-U` clears the filter, and `Escape` clears an active filter first or cancels and reverts to the previous selection when the filter is empty.
 
 Sensitive values are hidden in the preview and the printed command. The clipboard copy keeps the real values, so you can run it as-is. We first try a system clipboard tool, then ask the terminal using an OSC 52 escape sequence. That can work over SSH too, but the terminal doesn't tell us whether it worked. Either way, the command is printed to stdout.
 
@@ -411,7 +453,7 @@ const program = talentedArgs({ name: 'My app', remember }, ta => ({
 
 Leave out `save()` if you only want to fill in some starting values. `load()` can return `null` or `undefined` when there's nothing to load. If your store throws an error, it comes back to your code.
 
-You can store strings, numbers, booleans, or arrays of strings and numbers. We skip commands and options that no longer exist, values in the wrong format, and lists that no longer fit the option. The text goes through the current converters again. If it doesn't convert anymore, it stays in the editor so the user can fix it.
+You can store strings, numbers, booleans, or arrays of strings and numbers. We skip commands and options that no longer exist, values in the wrong format, and lists that no longer fit the option. For options with `.choices()`, remembered values that are no longer among the allowed choices are dropped instead of causing an error. Other text goes through the current converters again. If it doesn't convert anymore, it stays in the editor so the user can fix it.
 
 #### Program options and help
 
@@ -556,6 +598,10 @@ const program = talentedArgs(
 The guide checks that you defined every property, even the optional ones. You can still add more. The type you get back comes from what you actually defined. The guide doesn't decide which values the user has to give: `.required()` does that, and `.default()` fills in a value when they don't.
 
 ### Release log
+
+#### 0.6.0-beta
+
+- Add `.choices()` to define an enum value. Combine with `.multiple()` to allow multiple choice.
 
 #### 0.5.0-beta
 

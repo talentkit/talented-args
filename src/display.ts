@@ -1,5 +1,5 @@
 import { ICompiledCommand, ICompiledSchema, activeScopeOf, inputPolicy } from './compile';
-import { IInputSpec, inputDisplayName } from './descriptors';
+import { IInputSpec, INormalizedChoice, groupChoices, inputDisplayName } from './descriptors';
 import { IUsageIssue } from './errors';
 import { IAppInfo } from './options';
 import {
@@ -93,6 +93,59 @@ function styledRow(name: string, description: string, look: IRowLook): IRowConte
   return row;
 }
 
+const MAX_INLINE_HELP_CHOICES = 10;
+const MAX_DETAILED_HELP_CHOICES = 12;
+
+/** Format a choice's raw value for display, quoting an empty string as `""`. */
+export function formatChoiceToken(raw: string): string {
+  return raw === '' ? '""' : raw;
+}
+
+/** Format choices for help, either inline in notes or as a multiline block under the description. */
+function formatHelpChoices(choices: readonly INormalizedChoice[]): {
+  readonly kind: 'inline' | 'block';
+  readonly text: string;
+} {
+  const hasGroups = choices.some(choice => choice.group !== null);
+  const hasDescriptions = choices.some(choice => choice.description !== '');
+
+  if (!hasGroups && !hasDescriptions && choices.length <= MAX_INLINE_HELP_CHOICES) {
+    return {
+      kind: 'inline',
+      text: `choices: ${choices.map(choice => formatChoiceToken(choice.raw)).join(' | ')}`,
+    };
+  }
+
+  if (hasDescriptions && choices.length <= MAX_DETAILED_HELP_CHOICES) {
+    const lines = ['Choices:'];
+    for (const { group, choices: items } of groupChoices(choices)) {
+      if (group !== null) {
+        lines.push(`  ${group}:`);
+      }
+      const pad = group !== null ? '    ' : '  ';
+      for (const item of items) {
+        const token = formatChoiceToken(item.raw);
+        lines.push(item.description ? `${pad}${token} - ${item.description}` : `${pad}${token}`);
+      }
+    }
+    return { kind: 'block', text: lines.join('\n') };
+  }
+
+  if (hasGroups) {
+    const lines = ['Choices:'];
+    for (const { group, choices: items } of groupChoices(choices)) {
+      const list = items.map(item => formatChoiceToken(item.raw)).join(', ');
+      lines.push(group !== null ? `  ${group}: ${list}` : `  ${list}`);
+    }
+    return { kind: 'block', text: lines.join('\n') };
+  }
+
+  return {
+    kind: 'block',
+    text: `Choices: ${choices.map(choice => formatChoiceToken(choice.raw)).join(', ')}`,
+  };
+}
+
 function inputRow(
   context: IDisplayContext,
   command: ICompiledCommand | null,
@@ -132,6 +185,10 @@ function inputRow(
   if (policy.required) {
     notes.push('required');
   }
+  const formattedChoices = input.choices !== null ? formatHelpChoices(input.choices) : null;
+  if (formattedChoices?.kind === 'inline') {
+    notes.push(formattedChoices.text);
+  }
   const defaultText =
     policy.hasDefault && !input.sensitive ? formatDefault(policy.defaultValue) : null;
   if (defaultText !== null && input.kind === 'value') {
@@ -142,16 +199,18 @@ function inputRow(
   }
 
   const noteText = notes.length ? `(${notes.join(', ')})` : '';
+  const summary = [description, noteText]
+    .filter(Boolean)
+    .join(description.includes('\n') ? '\n' : ' ');
+  const fullDescription = [summary, formattedChoices?.kind === 'block' ? formattedChoices.text : '']
+    .filter(Boolean)
+    .join('\n');
 
-  return styledRow(
-    spellings.join(', ') + (label ? ` ${label}` : ''),
-    [description, noteText].filter(Boolean).join(description.includes('\n') ? '\n' : ' '),
-    {
-      nameStyled:
-        spellings.map(painter.option_name).join(', ') +
-        (label ? ` ${painter.option_label(label)}` : ''),
-    }
-  );
+  return styledRow(spellings.join(', ') + (label ? ` ${label}` : ''), fullDescription, {
+    nameStyled:
+      spellings.map(painter.option_name).join(', ') +
+      (label ? ` ${painter.option_label(label)}` : ''),
+  });
 }
 
 function builtinRows(context: IDisplayContext): IRowContent[] {

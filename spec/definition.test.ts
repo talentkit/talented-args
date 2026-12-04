@@ -365,3 +365,161 @@ describe('customize', () => {
     expect(custom.parse(['run'])).toEqual({ kind: 'parsed', command: 'run', args: { run: {} } });
   });
 });
+
+describe('choices', () => {
+  it('creates a new immutable input with normalized choices', () => {
+    compile(OPTIONS, ta => {
+      const base = ta.arg('--format', 'Format');
+      const withChoices = base.choices([
+        'json',
+        { value: 'yaml', description: '  YAML output  ', group: '  Structured  ' },
+        { value: 'text', group: '   ' },
+      ]);
+      expect(getArgState(base)?.input.choices).toBeNull();
+      expect(getArgState(withChoices)?.input).not.toBe(getArgState(base)?.input);
+      expect(Object.isFrozen(getArgState(withChoices)?.input.choices)).toBe(true);
+      expect(getArgState(withChoices)?.input.choices).toEqual([
+        { value: 'json', raw: 'json', description: '', group: null },
+        { value: 'yaml', raw: 'yaml', description: 'YAML output', group: 'Structured' },
+        { value: 'text', raw: 'text', description: '', group: null },
+      ]);
+      return { withChoices };
+    });
+  });
+
+  it('works both before and after multiple()', () => {
+    compile(OPTIONS, ta => {
+      const before = ta.arg('--a', 'A').choices(['x', 'y']).multiple().default(['x']);
+      const after = ta.arg('--b', 'B').multiple({ greedy: true }).positional().choices(['x', 'y']);
+      expect(getArgState(before)?.input.choices?.map(c => c.raw)).toEqual(['x', 'y']);
+      expect(getArgState(after)?.input.choices?.map(c => c.raw)).toEqual(['x', 'y']);
+      return { before, after };
+    });
+  });
+
+  it('copies a list default array so later mutations cannot bypass choice validation', () => {
+    const defaults: ('a' | 'b')[] = ['a'];
+    const program = talentedArgs(OPTIONS, ta => ({
+      tags: ta.arg('--tag', 'Tags').choices(['a', 'b']).multiple().default(defaults),
+    }));
+    defaults.push('z' as 'a');
+    expect(program.parse([])).toEqual({ kind: 'parsed', command: null, args: { tags: ['a'] } });
+  });
+
+  it('rejects malformed choices and incompatible defaults, presets, or ordering', () => {
+    const failing: [() => unknown, RegExp][] = [
+      [() => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices([]) })), /non-empty array/],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices('a' as never) })),
+        /non-empty array/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices(['a', 'a']) })),
+        /choice "a" of --x is listed twice/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta.arg('--x', 'X').choices(['a', { value: 'a', description: 'dup' }]),
+          })),
+        /choice "a" of --x is listed twice/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices([1 as never]) })),
+        /choices of --x must be strings/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta.arg('--x', 'X', Number).choices(['1' as never]),
+          })),
+        /choices of --x must be finite numbers/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X', Number).choices([NaN]) })),
+        /choices of --x must be finite numbers/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta.arg('--x', 'X').choices([{ value: 'a', description: 1 as never }]),
+          })),
+        /choice description on --x must be a string/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta.arg('--x', 'X').choices([{ value: 'a', group: 1 as never }]),
+          })),
+        /choice group on --x must be a string/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices([null as never]) })),
+        /must be a value or an object with a "value" property/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            // @ts-expect-error choices() must come before required()
+            x: ta.arg('--x', 'X').required().choices(['a']),
+          })),
+        /choices\(\) on --x must be called before required\(\) or default\(\)/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            // @ts-expect-error choices() must come before default()
+            x: ta.arg('--x', 'X').multiple().default([]).choices(['a']),
+          })),
+        /choices\(\) on --x must be called before required\(\) or default\(\)/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            run: ta.command('run', 'Run', { args: ta.rest('--args', 'Args').choices(['a']) }),
+          })),
+        /--args is a ta\.rest\(\), so it can't have choices/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta
+              .arg('--x', 'X')
+              .choices(['a', 'b'])
+              .default('c' as never),
+          })),
+        /default value "c" of --x is not one of its choices/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta
+              .arg('--x', 'X')
+              .choices(['a', 'b'])
+              .multiple()
+              .default(['a', 'c'] as never),
+          })),
+        /default value "c" of --x is not one of its choices/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').choices(['a', 'b']).preset('c') })),
+        /preset "c" of --x is not one of its choices/,
+      ],
+      [
+        () => compile(OPTIONS, ta => ({ x: ta.arg('--x', 'X').preset('c').choices(['a', 'b']) })),
+        /preset "c" of --x is not one of its choices/,
+      ],
+      [
+        () =>
+          compile(OPTIONS, ta => ({
+            x: ta.arg('--x', 'X', Number).choices([80, 443]).preset('999'),
+          })),
+        /preset "999" of --x is not one of its choices/,
+      ],
+    ];
+    for (const [define, message] of failing) {
+      expect(define).toThrow(DefinitionError);
+      expect(define).toThrow(message);
+    }
+  });
+});

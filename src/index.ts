@@ -1,5 +1,7 @@
 import {
   Arg as TalentedArg,
+  IChoice as TalentedArgChoice,
+  IChoiceInput as TalentedArgChoiceInput,
   IConverter as TalentedArgConverter,
   IMultipleOptions as TalentedArgMultipleOptions,
   IOptionName as TalentedArgName,
@@ -70,6 +72,8 @@ export type {
   TalentedFlagArg,
   TalentedArgsCommand,
   TalentedArgsCommandDescription,
+  TalentedArgChoice,
+  TalentedArgChoiceInput,
   TalentedArgConverter,
   TalentedArgMultipleOptions,
   TalentedArgName,

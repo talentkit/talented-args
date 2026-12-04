@@ -1,7 +1,7 @@
 import { ParseArgsOptionsConfig, parseArgs } from 'node:util';
 
 import { IActiveScope, ICompiledCommand, ICompiledSchema, IScope, activeScopeOf } from './compile';
-import { IInputSpec, IMeta, inputDisplayName } from './descriptors';
+import { IInputSpec, IMeta, INormalizedChoice, findChoice, inputDisplayName } from './descriptors';
 import { DefinitionError, IUsageErrorCode, IUsageIssue, UsageError } from './errors';
 import {
   IUnknownRecord,
@@ -742,6 +742,110 @@ export type IConvertOutcome =
   | { readonly ok: true; readonly value: unknown }
   | { readonly ok: false; readonly reason: string };
 
+/** Choice lists up to this size are listed in full in usage errors. */
+const MAX_INLINE_CHOICE_ERRORS = 10;
+const MAX_CHOICE_SUGGESTIONS = 5;
+
+/** Optimal string alignment (Damerau-Levenshtein) edit distance for typo suggestions. */
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (!m) {
+    return n;
+  }
+  if (!n) {
+    return m;
+  }
+
+  let prev2 = new Array<number>(n + 1).fill(0);
+  let prev1 = Array.from({ length: n + 1 }, (_, j) => j);
+  let curr = new Array<number>(n + 1).fill(0);
+
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      let best = Math.min((prev1[j] ?? 0) + 1, (curr[j - 1] ?? 0) + 1, (prev1[j - 1] ?? 0) + cost);
+      if (
+        i > 1 &&
+        j > 1 &&
+        a.charAt(i - 1) === b.charAt(j - 2) &&
+        a.charAt(i - 2) === b.charAt(j - 1)
+      ) {
+        best = Math.min(best, (prev2[j - 2] ?? 0) + 1);
+      }
+      curr[j] = best;
+    }
+    const swap = prev2;
+    prev2 = prev1;
+    prev1 = curr;
+    curr = swap;
+  }
+  return prev1[n] ?? 0;
+}
+
+function matchChoice(query: string, candidate: string): [tier: number, score: number] | null {
+  if (candidate.startsWith(query) || (candidate.length >= 2 && query.startsWith(candidate))) {
+    return [0, Math.abs(candidate.length - query.length)];
+  }
+  if (query.length >= 2 && candidate.includes(query)) {
+    return [1, candidate.length - query.length];
+  }
+  const maxDistance = Math.max(
+    1,
+    Math.min(3, Math.floor(Math.max(query.length, candidate.length) * 0.4))
+  );
+  if (Math.abs(candidate.length - query.length) <= maxDistance) {
+    const distance = editDistance(query, candidate);
+    if (distance <= maxDistance) {
+      return [2, distance];
+    }
+  }
+  return null;
+}
+
+/** Find the closest allowed choice values for an invalid input in a long choice list. */
+function closestChoices(choices: readonly INormalizedChoice[], raw: string): string[] {
+  const query = raw.trim().toLowerCase();
+  if (!query) {
+    return [];
+  }
+
+  const ranked: { raw: string; tier: number; score: number }[] = [];
+  for (const choice of choices) {
+    const match = matchChoice(query, choice.raw.toLowerCase());
+    if (match) {
+      ranked.push({ raw: choice.raw, tier: match[0], score: match[1] });
+    }
+  }
+  ranked.sort((a, b) => a.tier - b.tier || a.score - b.score);
+  return ranked.slice(0, MAX_CHOICE_SUGGESTIONS).map(entry => entry.raw);
+}
+
+function invalidChoiceReason(
+  input: IInputSpec,
+  choices: readonly INormalizedChoice[],
+  raw: string
+): string {
+  const subject = input.sensitive ? 'the value' : `"${raw}"`;
+  if (choices.length === 1) {
+    return `${subject} is not allowed. Must be "${choices[0]?.raw ?? ''}"`;
+  }
+  if (choices.length <= MAX_INLINE_CHOICE_ERRORS) {
+    return `${subject} is not allowed. Must be one of ${quoteList(
+      choices.map(choice => choice.raw),
+      'or'
+    )}`;
+  }
+  if (!input.sensitive) {
+    const matches = closestChoices(choices, raw);
+    if (matches.length) {
+      return `${subject} is not allowed. Did you mean ${quoteList(matches, 'or')}?`;
+    }
+  }
+  return `${subject} is not allowed (choose from ${choices.length} allowed values)`;
+}
+
 /**
  * Convert one raw string using an input's converter.
  * Shared by command line parsing and interactive validation.
@@ -763,9 +867,18 @@ export function convertRaw(input: IInputSpec, raw: string): IConvertOutcome {
     if (err instanceof DefinitionError) {
       throw err;
     }
+    if (input.choices !== null) {
+      return { ok: false, reason: invalidChoiceReason(input, input.choices, raw) };
+    }
     // Suppress converter error messages for sensitive inputs because they may quote the value.
     const reason = input.sensitive ? '' : describeThrown(err);
     return { ok: false, reason: reason || 'the value was not accepted' };
+  }
+  if (input.choices !== null) {
+    const matched = findChoice(input.choices, value);
+    return matched
+      ? { ok: true, value: matched.value }
+      : { ok: false, reason: invalidChoiceReason(input, input.choices, raw) };
   }
   if (typeof value === 'number' && Number.isNaN(value)) {
     return {

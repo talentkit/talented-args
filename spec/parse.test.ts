@@ -772,3 +772,109 @@ describe('options with a preset', () => {
     ).toThrow(/--tag has a preset, so it can't take multiple values/);
   });
 });
+
+describe('options with choices', () => {
+  const seedChoices = [
+    { value: 'User', group: 'Categories', description: 'All User seeds' },
+    { value: 'Scenario', group: 'Categories', description: 'All Scenario seeds' },
+    { value: 'Post', group: 'Categories', description: 'All Post seeds' },
+    { value: 'U_BARRY', group: 'User', description: 'Barry user account' },
+    { value: 'U_NAG', group: 'User', description: 'Nagging user account' },
+    { value: 'U_ADMIN', group: 'User', description: 'Admin user account' },
+    { value: 'SCN_NAG', group: 'Scenario', description: 'Nagging scenario' },
+    { value: 'SCN_BASIC', group: 'Scenario', description: 'Basic scenario' },
+    { value: 'SCN_TEAM', group: 'Scenario', description: 'Team scenario' },
+    { value: 'P_DRAFT', group: 'Post', description: 'Draft post' },
+    { value: 'P_PUBLISHED', group: 'Post', description: 'Published post' },
+    { value: 'P_SCHEDULED', group: 'Post', description: 'Scheduled post' },
+  ];
+
+  const program = talentedArgs({ name: 'Seeder', missingCommandPolicy: 'none' }, ta => ({
+    format: ta
+      .arg(['-f', '--format'], 'Output format')
+      .choices(['json', 'yaml', 'text'])
+      .default('json'),
+    only: ta.arg('--only', 'Single allowed value').choices(['one']),
+    port: ta.arg('--port', 'Port', Number).choices([80, 443, 8080]).preset('80'),
+    env: ta
+      .arg('--env', 'Environment', value => value.trim().toLowerCase())
+      .choices(['dev', 'staging', 'prod']),
+    secret: ta.arg('--secret', 'Secret key name').choices(['k1', 'k2', 'k3']).sensitive(),
+    seed: ta.command('seed', 'Seed records', {
+      idsOrCategories: ta
+        .arg('--idsOrCategories', 'List of ID-s or categories to seed.')
+        .choices(seedChoices)
+        .multiple({ greedy: true })
+        .positional(),
+    }),
+  }));
+  const parse = (...tokens: string[]) => program.parse(tokens);
+
+  it('accepts allowed values for strings, numbers, custom converters, presets, and positional lists', () => {
+    expect(parse('--format', 'yaml', '--port', '--env', ' PROD ')).toEqual({
+      kind: 'parsed',
+      command: null,
+      args: { format: 'yaml', port: 80, env: 'prod' },
+    });
+    expect(parse('--port', '0x50')).toMatchObject({ args: { port: 80 } });
+    expect(parse('seed', 'User', 'SCN_NAG', 'U_BARRY')).toEqual({
+      kind: 'parsed',
+      command: 'seed',
+      args: { format: 'json', seed: { idsOrCategories: ['User', 'SCN_NAG', 'U_BARRY'] } },
+    });
+    expect(parse('seed', '--idsOrCategories', 'U_BARRY', 'P_DRAFT')).toEqual({
+      kind: 'parsed',
+      command: 'seed',
+      args: { format: 'json', seed: { idsOrCategories: ['U_BARRY', 'P_DRAFT'] } },
+    });
+  });
+
+  it('lists all allowed values in usage errors when the choice list is short', () => {
+    const err = failure(() => parse('--format', 'xml'));
+    expect(err.code).toBe('invalid_value');
+    expect(err.option).toBe('--format');
+    expect(err.message).toBe(
+      'Invalid value for "--format": "xml" is not allowed. Must be one of "json", "yaml" or "text"'
+    );
+
+    expect(failure(() => parse('--only', 'two')).message).toBe(
+      'Invalid value for "--only": "two" is not allowed. Must be "one"'
+    );
+    expect(failure(() => parse('--port', '9000')).message).toBe(
+      'Invalid value for "--port": "9000" is not allowed. Must be one of "80", "443" or "8080"'
+    );
+    expect(failure(() => parse('--port', 'abc')).message).toBe(
+      'Invalid value for "--port": "abc" is not allowed. Must be one of "80", "443" or "8080"'
+    );
+  });
+
+  it('suggests closest matches when the choice list is long', () => {
+    // Case mismatch
+    expect(failure(() => parse('seed', 'u_barry')).message).toBe(
+      'Invalid value for "--idsOrCategories": "u_barry" is not allowed. Did you mean "U_BARRY"?'
+    );
+    // Typo (missing letter / transposition)
+    expect(failure(() => parse('seed', 'U_BARY')).message).toBe(
+      'Invalid value for "--idsOrCategories": "U_BARY" is not allowed. Did you mean "U_BARRY"?'
+    );
+    expect(failure(() => parse('seed', 'U_BRARY')).message).toBe(
+      'Invalid value for "--idsOrCategories": "U_BRARY" is not allowed. Did you mean "U_BARRY"?'
+    );
+    // Substring match
+    expect(failure(() => parse('seed', 'NAG')).message).toBe(
+      'Invalid value for "--idsOrCategories": "NAG" is not allowed. Did you mean "U_NAG" or "SCN_NAG"?'
+    );
+    // Unrelated value falls back to the count instead of guessing wildly
+    expect(failure(() => parse('seed', 'zzzzzzzz')).message).toBe(
+      'Invalid value for "--idsOrCategories": "zzzzzzzz" is not allowed (choose from 12 allowed values)'
+    );
+  });
+
+  it('does not echo a sensitive invalid value in errors', () => {
+    const err = failure(() => parse('--secret', 'topsecret'));
+    expect(err.message).not.toContain('topsecret');
+    expect(err.message).toBe(
+      'Invalid value for "--secret": the value is not allowed. Must be one of "k1", "k2" or "k3"'
+    );
+  });
+});

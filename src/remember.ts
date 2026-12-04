@@ -4,7 +4,7 @@ import libPath from 'node:path';
 
 import { ICompiledCommand, ICompiledSchema } from './compile';
 import { IInputSpec, inputDisplayName, inputSpellings } from './descriptors';
-import { IBinding, IRawValue } from './parse';
+import { IBinding, IRawValue, convertRaw } from './parse';
 import { isPlainObject } from './tools';
 
 /** Store and restore the command and option values submitted or copied from interactive mode. */
@@ -137,7 +137,12 @@ function rawValuesOf(input: IInputSpec, value: IRememberedValue): IRawValue[] | 
   if (!items.length || (!input.multiple && items.length > 1)) {
     return null;
   }
-  return items.map(String);
+  const texts = items.map(String);
+  if (input.choices === null) {
+    return texts;
+  }
+  const kept = texts.filter(raw => convertRaw(input, raw).ok);
+  return kept.length ? kept : null;
 }
 
 function recallValues(

@@ -1,4 +1,5 @@
 import {
+  TalentedArgChoice,
   TalentedArgsBuilder,
   TalentedArgsGuidedShape,
   TalentedArgsMeta,
@@ -581,5 +582,97 @@ describe('guided types', () => {
         return undefined;
       },
     });
+  });
+
+  it('infer literal unions and runtime arrays for choices', () => {
+    const runtimeIds: string[] = ['U_BARRY', 'U_NAG'];
+    const runtimeChoices: TalentedArgChoice[] = runtimeIds.map(id => ({
+      value: id,
+      group: 'User',
+      description: `User ${id}`,
+    }));
+
+    const program = talentedArgs(OPTIONS, ta => ({
+      format: ta.arg('--format', 'Format').choices(['json', 'yaml', 'text']).default('json'),
+      detailed: ta.arg('--detailed', 'Detailed').choices([
+        { value: 'fast', description: 'Quick mode' },
+        { value: 'safe', group: 'Careful', description: 'Checked mode' },
+      ]),
+      mixed: ta
+        .arg('--mixed', 'Mixed')
+        .choices(['a', { value: 'b', group: 'G' }])
+        .required(),
+      port: ta.arg('--port', 'Port', Number).choices([80, 443, 8080]),
+      tagsBefore: ta.arg('--tag-a', 'Tags A').choices(['x', 'y']).multiple(),
+      tagsAfter: ta
+        .arg('--tag-b', 'Tags B')
+        .multiple({ greedy: true })
+        .choices(['x', 'y'])
+        .default(['x']),
+      seed: ta.command('seed', 'Seed', {
+        idsOrCategories: ta
+          .arg('--idsOrCategories', 'IDs or categories')
+          .choices(runtimeChoices)
+          .multiple({ greedy: true })
+          .positional(),
+        plainRuntime: ta.arg('--plain', 'Plain runtime').choices(runtimeIds),
+      }),
+    }));
+
+    assertType<
+      IEquals<
+        TalentedParsedArgs<typeof program>,
+        {
+          format: 'json' | 'yaml' | 'text';
+          mixed: 'a' | 'b';
+          tagsAfter: ('x' | 'y')[];
+          detailed?: 'fast' | 'safe';
+          port?: 80 | 443 | 8080;
+          tagsBefore?: ('x' | 'y')[];
+          seed?: { idsOrCategories?: string[]; plainRuntime?: string };
+        }
+      >
+    >();
+
+    // Choices also satisfy guided shapes typed with matching literal unions.
+    type IChoiceGuide = TalentedArgsGuidedShape<{
+      format: 'json' | 'yaml';
+      tags: ('a' | 'b')[];
+    }>;
+    const guided = talentedArgs(
+      OPTIONS,
+      ta =>
+        ({
+          format: ta.arg('--format', 'Format').choices(['json', 'yaml']).default('json'),
+          tags: ta.arg('--tag', 'Tags').multiple().choices(['a', 'b']).default([]),
+        } satisfies IChoiceGuide)
+    );
+    expect(guided.parse([])).toMatchObject({ args: { format: 'json', tags: [] } });
+
+    // Type-check defaults, converter compatibility, and ordering with choices.
+    expect(() =>
+      talentedArgs(OPTIONS, ta => ({
+        // @ts-expect-error default must be one of the literal choices
+        format: ta.arg('--format', 'Format').choices(['json', 'yaml']).default('xml'),
+      }))
+    ).toThrow(/default value "xml"/);
+    expect(() =>
+      talentedArgs(OPTIONS, ta => ({
+        // @ts-expect-error number args require numeric choices
+        port: ta.arg('--port', 'Port', Number).choices(['80', '443']),
+      }))
+    ).toThrow(/must be finite numbers/);
+    expect(() =>
+      talentedArgs(OPTIONS, ta => ({
+        // @ts-expect-error choices() must come before required()
+        format: ta.arg('--format', 'Format').required().choices(['json', 'yaml']),
+      }))
+    ).toThrow(/must be called before required/);
+    expect(() =>
+      talentedArgs(OPTIONS, ta => ({
+        // @ts-expect-error choices() does not apply to object converters
+        point: ta.arg('--point', 'Point', () => ({ x: 1 })).choices(['a']),
+      }))
+    ).not.toThrow();
   });
 });
